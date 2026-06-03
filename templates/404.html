@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>4 в ряд — комната не найдена</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .game-title h1 {
+            font-size: 5rem;
+        }
+        .game-title p {
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+        }
+        .room-code-label span {
+            font-size: 1rem;
+        }
+        .invite-text {
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+        .info-text {
+            font-size: 0.85rem;
+        }
+        .btn-primary {
+            font-size: 1.1rem;
+            padding: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="hero-card">
+            <div class="game-title">
+                <h1>404</h1>
+                <p>КОМНАТА НЕ НАЙДЕНА</p>
+            </div>
+
+            <div class="room-code-section">
+                <div class="room-code-label">
+                    <span>❌ ТАКОЙ КОМНАТЫ НЕ СУЩЕСТВУЕТ</span>
+                </div>
+                <div class="invite-text" style="margin-bottom: 1.5rem;">
+                    Проверь правильность кода<br>
+                    Код должен состоять из 4 цифр
+                </div>
+                <button class="btn-primary btn-block" id="goHomeBtn">
+                    🏠 НА ГЛАВНЫЙ ЭКРАН
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('goHomeBtn').onclick = () => {
+            window.location.href = '/';
+        };
+    </script>
+</body>
+</html>

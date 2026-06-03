@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Тест</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="main-container">
+        <div class="hero-card">
+            <div class="game-title">
+                <h1>4 В РЯД</h1>
+                <p>Без регистрации • Мгновенный старт</p>
+            </div>
+
+            <!-- Блок для входа по коду комнаты -->
+            <div class="room-section">
+                <div class="section-label">
+                    <i>🔑</i> <span>КОД КОМНАТЫ</span>
+                </div>
+                <div class="input-group">
+                    <input type="text" class="code-input" id="roomCodeInput" placeholder="XXXX" maxlength="6" autocomplete="off" inputmode="text">
+                    <button class="btn btn-primary btn-block" id="joinRoomBtn">
+                        ✦ ВОЙТИ В КОМНАТУ ✦
+                    </button>
+                </div>
+                <div class="info-text" style="margin-top: 0.75rem; text-align: left; font-size:0.7rem">
+                    Введите 4-значный код, полученный от друга
+                </div>
+            </div>
+
+            <!-- Блок основных действий: создать комнату и локальная игра -->
+            <div class="action-buttons">
+                <button class="btn btn-secondary btn-block" id="createRoomBtn">
+                    🎲 СОЗДАТЬ КОМНАТУ (онлайн)
+                </button>
+                <button class="btn btn-outline btn-block local-game-btn" id="localGameBtn">
+                    🖥️ ЛОКАЛЬНАЯ ИГРА (PvP)
+                    <span>🎮</span>
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+<script>
+    document.getElementById('createRoomBtn').onclick = function() {
+        window.location.href = '/create_room';
+    }
+</script>
+
+</body>
+</html>
