@@ -142,7 +142,6 @@ class Room:
         if count >= 4:
             return True
 
-        # Вертикаль
         count = 1
         for r in range(row - 1, -1, -1):
             if self.field[r][col] == piece:
@@ -152,7 +151,6 @@ class Room:
         if count >= 4:
             return True
 
-        # Диагональ \
         count = 1
         for i in range(1, min(rows, cols)):
             if row - i >= 0 and col - i >= 0 and self.field[row - i][col - i] == piece:
@@ -192,6 +190,13 @@ class Room:
                 if self.field[row][col] is None:
                     return False
         return True
+
+    def reset_game(self):
+        """Сброс игры для реванша"""
+        self._init_game_field()
+        self.status = 'playing'
+        self.current_player = 0
+        self.winner = None
 
 
 class RoomManager:

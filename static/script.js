@@ -47,7 +47,6 @@ function renderEmptyBoard() {
 }
 
 function updateBoard(board) {
-    console.log('🎨 updateBoard вызван');
     const container = document.getElementById('gameBoard');
     if (!container) return;
 
@@ -74,21 +73,17 @@ function updateTurnDisplay() {
     }
 
     const isMyTurn = (currentPlayer === myPlayerIndex);
+    const currentPlayerColor = (currentPlayer === 0) ? 'red' : 'blue';
+
     if (isMyTurn) {
-        const ballColor = myColor === 'red' ? '🔴' : '🔵';
-        turnElement.innerHTML = `<span class="turn-text turn-${myColor}">${ballColor} ВАШ ХОД</span>`;
+        turnElement.innerHTML = `<span class="turn-text turn-${myColor}">ВАШ ХОД</span>`;
     } else {
-        const opponentColor = myColor === 'red' ? 'blue' : 'red';
-        const ballColor = myColor === 'red' ? '🔵' : '🔴';
-        turnElement.innerHTML = `<span class="turn-text turn-opponent-${opponentColor}">${ballColor} ХОД ПРОТИВНИКА</span>`;
+        turnElement.innerHTML = `<span class="turn-text" style="color: ${currentPlayerColor === 'red' ? '#db4437' : '#4285f4'};">ХОД ПРОТИВНИКА</span>`;
     }
 }
 
 function makeMove(col) {
-    console.log('🎯 makeMove вызвана, col=', col);
-
     if (currentPlayer !== myPlayerIndex) {
-        console.log('❌ Не ваш ход');
         return;
     }
 
@@ -108,12 +103,7 @@ socket.on('connect_error', (error) => {
     console.error('❌ Ошибка подключения:', error);
 });
 
-socket.onAny((event, ...args) => {
-    console.log('📡 СОБЫТИЕ:', event, args);
-});
-
 socket.on('room_created', (data) => {
-    console.log('📥 room_created:', data);
     currentRoomCode = data.room_code;
     myPlayerIndex = data.player_index;
     myColor = data.player_color;
@@ -133,7 +123,6 @@ socket.on('join_error', (data) => {
 });
 
 socket.on('game_init', (data) => {
-    console.log('📥 game_init:', data);
     myPlayerIndex = data.player_index;
     myColor = data.player_color;
     currentPlayer = data.current_player;
@@ -149,7 +138,6 @@ socket.on('game_init', (data) => {
 });
 
 socket.on('start_game', (data) => {
-    console.log('🔥 start_game:', data);
     currentPlayer = data?.current_player ?? 0;
     renderEmptyBoard();
     showScreen('gameScreen');
@@ -157,7 +145,6 @@ socket.on('start_game', (data) => {
 });
 
 socket.on('game_restored', (data) => {
-    console.log('📥 game_restored:', data);
     myPlayerIndex = data.player_index;
     myColor = data.player_color;
     currentPlayer = data.current_player;
@@ -166,14 +153,19 @@ socket.on('game_restored', (data) => {
     updateTurnDisplay();
 });
 
+// ========== ЕДИНСТВЕННЫЙ ОБРАБОТЧИК move_made ==========
 socket.on('move_made', (data) => {
-    console.log('📥 move_made ПОЛУЧЕН:', data);
     if (data.board) updateBoard(data.board);
-    if (data.current_player !== undefined) {
-        currentPlayer = data.current_player;
-        console.log(`🔄 currentPlayer обновлён на ${currentPlayer}`);
-    }
+    if (data.current_player !== undefined) currentPlayer = data.current_player;
     updateTurnDisplay();
+
+    if (data.winner) {
+        showWinner(data.winner);
+    } else if (data.draw) {
+        document.getElementById('winnerText').innerHTML = 'НИЧЬЯ!';
+        document.getElementById('winnerText').style.color = 'white';
+        document.getElementById('winnerOverlay').style.display = 'flex';
+    }
 });
 
 socket.on('move_error', (data) => {
@@ -243,3 +235,36 @@ if (roomFromUrl && roomFromUrl.length === 4) {
     document.getElementById('turnIndicator').innerHTML = '<span class="turn-text">⏳ Подключение...</span>';
     window.history.replaceState({}, document.title, window.location.pathname);
 }
+
+// ========== 10. ОКОШКО ПОБЕДИТЕЛЯ ==========
+function showWinner(winner) {
+    const winnerOverlay = document.getElementById('winnerOverlay');
+    const winnerText = document.getElementById('winnerText');
+
+    if (winner === 'red') {
+        winnerText.innerHTML = 'ПОБЕДИЛ КРАСНЫЙ!';
+        winnerText.style.color = '#db4437';
+    } else if (winner === 'blue') {
+        winnerText.innerHTML = 'ПОБЕДИЛ СИНИЙ!';
+        winnerText.style.color = '#4285f4';
+    }
+
+    winnerOverlay.style.display = 'flex';
+}
+
+function hideWinner() {
+    document.getElementById('winnerOverlay').style.display = 'none';
+}
+
+// ========== 11. РЕВАНШ ==========
+document.getElementById('rematchBtn').onclick = () => {
+    socket.emit('rematch', { room_code: currentRoomCode });
+    hideWinner();
+};
+
+socket.on('rematch_accepted', (data) => {
+    renderEmptyBoard();
+    currentPlayer = 0;
+    updateTurnDisplay();
+    hideWinner();
+});

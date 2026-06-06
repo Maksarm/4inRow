@@ -58,33 +58,17 @@ def handle_join_room(data):
 
 @socketio.on('make_move')
 def handle_make_move(data):
-    print(f"🔥 make_move получен: {data}")
-
+    """Сделан ход"""
     room_code = data.get('room_code')
     col = data.get('col')
     player_index = data.get('player_index')
 
-    print(f"room_code={room_code}, col={col}, player_index={player_index}")
-
-    if room_code not in rmg.rooms:
-        print("❌ Комната не найдена")
-        emit('move_error', {'error': 'Комната не найдена'}, to=request.sid)
-        return
-
     room = rmg[room_code]
-    print(f"room.status={room.status}, room.current_player={room.current_player}")
-
-    # Вызываем метод из room_logics
     success, row, error, winner, is_draw = room.make_move(col, player_index)
 
-    print(f"Результат: success={success}, error={error}, winner={winner}")
-
     if not success:
-        print(f"❌ Ошибка: {error}")
         emit('move_error', {'error': error}, to=request.sid)
         return
-
-    print(f"✅ Ход принят! Теперь current_player={room.current_player}")
 
     socketio.emit('move_made', {
         'board': room.field,
@@ -98,6 +82,32 @@ def handle_make_move(data):
         'winner': winner,
         'draw': is_draw
     }, to=room.player_sid)
+
+
+@socketio.on('rematch')
+def handle_rematch(data):
+    """Реванш"""
+    room_code = data.get('room_code')
+
+    if room_code not in rmg.rooms:
+        return
+
+    room = rmg[room_code]
+
+    for row in range(room.board_size):
+        for col in range(room.board_size + 1):
+            room.field[row][col] = None
+
+    room.status = 'playing'
+    room.current_player = 0
+    room.winner = None
+
+    socketio.emit('rematch_accepted', {
+        'board_size': room.board_size
+    }, to=room.player_sid)
+    socketio.emit('rematch_accepted', {
+        'board_size': room.board_size
+    }, to=room.host_sid)
 
 
 if __name__ == '__main__':
