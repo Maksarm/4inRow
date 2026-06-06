@@ -33,6 +33,7 @@ def handle_join_room(data):
     room_code = data.get('room_code')
 
     if room_code not in rmg.rooms:
+        emit('join_error', {'error': 'Комната не найдена'}, to=request.sid)
         return
 
     room = rmg[room_code]

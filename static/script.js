@@ -117,12 +117,19 @@ socket.on('room_created', (data) => {
 });
 
 socket.on('join_error', (data) => {
-    alert(data.error);
+    const input = document.getElementById('roomCodeInput');
+    input.classList.add('shake');
+
+    setTimeout(() => {
+        input.classList.remove('shake');
+    }, 600);
+
     showScreen('lobbyScreen');
-    document.getElementById('roomCodeInput').value = '';
+    input.value = '';
 });
 
 socket.on('game_init', (data) => {
+    showScreen('gameScreen');
     myPlayerIndex = data.player_index;
     myColor = data.player_color;
     currentPlayer = data.current_player;
@@ -194,6 +201,30 @@ document.getElementById('copyCodeBtn').onclick = () => {
         navigator.clipboard.writeText(link);
     }
 };
+// Копирование ссылки с инверсией цветов
+const copyBtn = document.getElementById('copyCodeBtn');
+
+copyBtn.onclick = () => {
+    if (currentRoomCode) {
+        const link = window.location.origin + '/?room=' + currentRoomCode;
+        navigator.clipboard.writeText(link);
+
+        // Инверсия цветов
+        const originalBg = copyBtn.style.backgroundColor;
+        const originalColor = copyBtn.style.color;
+
+        copyBtn.style.backgroundColor = '#ffffff';
+        copyBtn.style.color = '#4285f4';
+        copyBtn.textContent = '✅ СКОПИРОВАНО!';
+
+        // Возвращаем обратно через 1.5 секунды
+        setTimeout(() => {
+            copyBtn.style.backgroundColor = originalBg;
+            copyBtn.style.color = originalColor;
+            copyBtn.textContent = '📋 КОПИРОВАТЬ ССЫЛКУ';
+        }, 1500);
+    }
+};
 
 // ========== 7. ВВОД КОДА ==========
 const roomCodeInput = document.getElementById('roomCodeInput');
@@ -205,7 +236,6 @@ roomCodeInput.addEventListener('input', (e) => {
     if (value.length === 4) {
         currentRoomCode = value;
         socket.emit('join_room', { room_code: value });
-        showScreen('gameScreen');
         document.getElementById('gameRoomCode').textContent = value;
     }
 });
