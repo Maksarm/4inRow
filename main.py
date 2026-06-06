@@ -33,15 +33,11 @@ def handle_join_room(data):
     room_code = data.get('room_code')
 
     if room_code not in rmg.rooms:
-        emit('join_error', {'error': 'Комната не найдена'})
         return
 
     room = rmg[room_code]
     room.status = 'playing'
 
-    if room.player_sid is not None:
-        emit('join_error', {'error': 'Комната уже заполнена'})
-        return
 
     emit('game_init', {
         'player_index': 1,
@@ -59,5 +55,50 @@ def handle_join_room(data):
             'room_code': room_code
         }, to=room.host_sid)
 
+
+@socketio.on('make_move')
+def handle_make_move(data):
+    print(f"🔥 make_move получен: {data}")
+
+    room_code = data.get('room_code')
+    col = data.get('col')
+    player_index = data.get('player_index')
+
+    print(f"room_code={room_code}, col={col}, player_index={player_index}")
+
+    if room_code not in rmg.rooms:
+        print("❌ Комната не найдена")
+        emit('move_error', {'error': 'Комната не найдена'}, to=request.sid)
+        return
+
+    room = rmg[room_code]
+    print(f"room.status={room.status}, room.current_player={room.current_player}")
+
+    # Вызываем метод из room_logics
+    success, row, error, winner, is_draw = room.make_move(col, player_index)
+
+    print(f"Результат: success={success}, error={error}, winner={winner}")
+
+    if not success:
+        print(f"❌ Ошибка: {error}")
+        emit('move_error', {'error': error}, to=request.sid)
+        return
+
+    print(f"✅ Ход принят! Теперь current_player={room.current_player}")
+
+    socketio.emit('move_made', {
+        'board': room.field,
+        'current_player': room.current_player,
+        'winner': winner,
+        'draw': is_draw
+    }, to=room.host_sid)
+    socketio.emit('move_made', {
+        'board': room.field,
+        'current_player': room.current_player,
+        'winner': winner,
+        'draw': is_draw
+    }, to=room.player_sid)
+
+
 if __name__ == '__main__':
-    socketio.run(app, debug=True, port=5000, allow_unsafe_werkzeug=True)
+    socketio.run(app, debug=True, port=5000, allow_unsafe_werkzeug=True, use_reloader=False)
