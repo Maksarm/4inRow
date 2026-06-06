@@ -1,54 +1,288 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-    <title>Тест</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>4 в ряд</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
 </head>
 <body>
     <div class="main-container">
-        <div class="hero-card">
-            <div class="game-title">
-                <h1>4 В РЯД</h1>
-                <p>Без регистрации • Мгновенный старт</p>
-            </div>
-
-            <!-- Блок для входа по коду комнаты -->
-            <div class="room-section">
-                <div class="section-label">
-                    <i>🔑</i> <span>КОД КОМНАТЫ</span>
+        <!-- ЭКРАН 1: ЛОББИ -->
+        <div id="lobbyScreen" class="screen active">
+            <div class="hero-card">
+                <div class="game-title">
+                    <h1>4 В РЯД</h1>
                 </div>
-                <div class="input-group">
-                    <input type="text" class="code-input" id="roomCodeInput" placeholder="XXXX" maxlength="6" autocomplete="off" inputmode="text">
-                    <button class="btn btn-primary btn-block" id="joinRoomBtn">
-                        ✦ ВОЙТИ В КОМНАТУ ✦
+
+                <div class="room-section">
+                    <div class="section-label">
+                        <span>🔑</span>
+                        <span>КОД КОМНАТЫ</span>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" class="code-input" id="roomCodeInput" placeholder="XXXX" maxlength="4" autocomplete="off" inputmode="numeric">
+                    </div>
+                    <div class="info-text">
+                        Введите 4-значный код для входа в комнату
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-secondary btn-block" id="createRoomBtn">
+                        🎲 СОЗДАТЬ КОМНАТУ (онлайн)
+                    </button>
+                    <button class="btn btn-outline btn-block" id="localGameBtn">
+                        🖥️ ЛОКАЛЬНАЯ ИГРА (PvP)
                     </button>
                 </div>
-                <div class="info-text" style="margin-top: 0.75rem; text-align: left; font-size:0.7rem">
-                    Введите 4-значный код, полученный от друга
-                </div>
             </div>
-
-            <!-- Блок основных действий: создать комнату и локальная игра -->
-            <div class="action-buttons">
-                <button class="btn btn-secondary btn-block" id="createRoomBtn">
-                    🎲 СОЗДАТЬ КОМНАТУ (онлайн)
-                </button>
-                <button class="btn btn-outline btn-block local-game-btn" id="localGameBtn">
-                    🖥️ ЛОКАЛЬНАЯ ИГРА (PvP)
-                    <span>🎮</span>
-                </button>
-            </div>
-
         </div>
 
-    </div>
-<script>
-    document.getElementById('createRoomBtn').onclick = function() {
-        window.location.href = '/create_room';
-    }
-</script>
+        <!-- ЭКРАН 2: СОЗДАНИЕ -->
+        <div id="createScreen" class="screen">
+            <div class="hero-card">
+                <button class="back-btn" id="createBackBtn">← Назад</button>
 
+                <div class="game-title">
+                    <h1>СОЗДАНИЕ КОМНАТЫ</h1>
+                    <p>Пригласи друга по коду</p>
+                </div>
+
+                <div class="room-code-section">
+                    <div class="room-code-label">🏠 КОД КОМНАТЫ</div>
+                    <div class="room-code-display">
+                        <span id="roomCode">----</span>
+                    </div>
+                    <button class="btn-copy" id="copyCodeBtn">📋 КОПИРОВАТЬ ССЫЛКУ</button>
+                    <div class="invite-text">Отправь ссылку другу<br>Он перейдёт по ней и начнёт игру</div>
+                </div>
+
+                <div class="settings-section">
+                    <div class="settings-title">⚙️ НАСТРОЙКИ ИГРЫ</div>
+                    <div class="setting-row">
+                        <label class="setting-label">📏 Размер поля</label>
+                        <select class="setting-select" id="boardSize">
+                            <option value="6">6×7 (классика)</option>
+                            <option value="5">5×6</option>
+                            <option value="7">7×8</option>
+                            <option value="8">8×9</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="waiting-section">
+                    <div class="spinner"></div>
+                    <div class="waiting-text">Ожидание подключения второго игрока...</div>
+                    <div class="waiting-hint">Как только друг войдёт — игра начнётся автоматически</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ЭКРАН 3: ИГРА -->
+        <div id="gameScreen" class="screen">
+            <div class="hero-card">
+                <button class="back-btn" id="gameExitBtn">← Выйти</button>
+
+                <div class="game-title">
+                    <h1>4 В РЯД</h1>
+                    <p>Комната: <span id="gameRoomCode">---</span></p>
+                </div>
+
+                <div class="turn-info">
+                    <div class="turn-indicator" id="turnIndicator">
+                        <span class="turn-text">Ожидание...</span>
+                    </div>
+                </div>
+
+                <div class="game-board-container">
+                    <div class="game-board" id="gameBoard"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentRoomCode = null;
+        let myPlayerIndex = null;
+        let myColor = null;
+        let currentPlayer = null;
+        let boardSize = null;
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        document.getElementById('createRoomBtn').onclick = () => {
+            showScreen('createScreen');
+            socket.emit('create_room');
+        };
+
+        socket.on('room_created', (data) => {
+            currentRoomCode = data.room_code;
+            myPlayerIndex = data.player_index;
+            myColor = data.player_color;
+            boardSize = data.board_size;
+
+            document.getElementById('roomCode').textContent = currentRoomCode;
+            document.getElementById('gameRoomCode').textContent = currentRoomCode;
+
+            localStorage.setItem('lastRoomCode', currentRoomCode);
+            localStorage.setItem('lastRole', 'host');
+        });
+
+        const roomCodeInput = document.getElementById('roomCodeInput');
+
+        roomCodeInput.addEventListener('input', (e) => {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length > 4) value = value.slice(0, 4);
+            e.target.value = value;
+
+            if (value.length === 4) {
+                currentRoomCode = value;
+                socket.emit('join_room', { room_code: value });
+                showScreen('gameScreen');
+                document.getElementById('gameRoomCode').textContent = value;
+            }
+        });
+
+        socket.on('join_error', (data) => {
+            alert(data.error);
+            showScreen('lobbyScreen');
+            roomCodeInput.value = '';
+        });
+
+        socket.on('game_init', (data) => {
+            myPlayerIndex = data.player_index;
+            myColor = data.player_color;
+            currentPlayer = data.current_player;
+            boardSize = data.board_size;
+
+            if (myPlayerIndex === 1) {
+                localStorage.setItem('lastRoomCode', currentRoomCode);
+                localStorage.setItem('lastRole', 'player');
+            }
+
+            renderEmptyBoard();
+            updateTurnDisplay();
+        });
+
+        socket.on('start_game', (data) => {
+
+    if (data && data.current_player !== undefined) {
+        currentPlayer = data.current_player;
+    } else {
+        // Если сервер не прислал, ставим 0 (красный ходит первым)
+        currentPlayer = 0;
+    }
+
+    renderEmptyBoard();
+
+    showScreen('gameScreen');
+
+    setTimeout(() => {
+        updateTurnDisplay();
+    }, 100);
+});
+
+        socket.on('game_restored', (data) => {
+            myPlayerIndex = data.player_index;
+            myColor = data.player_color;
+            currentPlayer = data.current_player;
+            boardSize = data.board_size;
+
+            renderEmptyBoard();
+            updateTurnDisplay();
+        });
+
+
+        function renderEmptyBoard() {
+            const container = document.getElementById('gameBoard');
+            container.innerHTML = '';
+
+            const rows = boardSize;
+            const cols = boardSize + 1;
+
+            for (let row = 0; row < rows; row++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'board-row';
+                for (let col = 0; col < cols; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'board-cell';
+                    cell.dataset.col = col;
+                    rowDiv.appendChild(cell);
+                }
+                container.appendChild(rowDiv);
+            }
+            console.log('✅ Поле отрисовано');
+        }
+
+        function updateTurnDisplay() {
+    const turnElement = document.getElementById('turnIndicator');
+    if (currentPlayer === null || myPlayerIndex === null) {
+        return;
+    }
+
+    const isMyTurn = (currentPlayer === myPlayerIndex);
+    if (isMyTurn) {
+        const ballColor = myColor === 'red' ? '🔴' : '🔵';
+        turnElement.innerHTML = `<span class="turn-text turn-${myColor}">${ballColor} ВАШ ХОД</span>`;
+    } else {
+        const opponentColor = myColor === 'red' ? 'blue' : 'red';
+        const ballColor = myColor === 'red' ? '🔵' : '🔴';
+        // 👇 меняем цвет текста в зависимости от цвета противника
+        turnElement.innerHTML = `<span class="turn-text turn-opponent-${opponentColor}">${ballColor} ХОД ПРОТИВНИКА</span>`;
+    }
+}
+
+        document.getElementById('createBackBtn').onclick = () => {
+            showScreen('lobbyScreen');
+        };
+
+        document.getElementById('gameExitBtn').onclick = () => {
+            localStorage.removeItem('lastRoomCode');
+            localStorage.removeItem('lastRole');
+            showScreen('lobbyScreen');
+        };
+
+        document.getElementById('copyCodeBtn').onclick = () => {
+            if (currentRoomCode) {
+                const link = window.location.origin + '/?room=' + currentRoomCode;
+                navigator.clipboard.writeText(link);
+            }
+        };
+
+        // ========== ВОССТАНОВЛЕНИЕ ==========
+        if (localStorage.getItem('lastRoomCode')) {
+            const savedRoomCode = localStorage.getItem('lastRoomCode');
+            const savedRole = localStorage.getItem('lastRole');
+            currentRoomCode = savedRoomCode;
+
+            if (savedRole === 'host') {
+                socket.emit('restore_host', { room_code: savedRoomCode });
+            } else if (savedRole === 'player') {
+                socket.emit('restore_player', { room_code: savedRoomCode });
+            }
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const roomFromUrl = urlParams.get('room');
+        if (roomFromUrl && roomFromUrl.length === 4) {
+            document.getElementById('roomCodeInput').value = roomFromUrl;
+            currentRoomCode = roomFromUrl;
+            socket.emit('join_room', { room_code: roomFromUrl });
+            showScreen('gameScreen');
+            document.getElementById('gameRoomCode').textContent = roomFromUrl;
+            document.getElementById('turnIndicator').innerHTML = '<span class="turn-text">⏳ Подключение...</span>';
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+
+    </script>
 </body>
 </html>

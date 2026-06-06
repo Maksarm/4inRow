@@ -594,3 +594,35 @@ body {
 .board-cell.blue {
     background-color: #4285f4;
 }
+
+/* Экранный менеджмент */
+.screen {
+    display: none;
+}
+
+.screen.active {
+    display: block;
+}
+
+.turn-text {
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #8e9aaf;  /* серый цвет по умолчанию */
+}
+
+.turn-red {
+    color: #db4437;  /* красный для ВАШ ХОД */
+}
+
+.turn-blue {
+    color: #4285f4;  /* синий для ВАШ ХОД */
+}
+
+/* 👇 ДОБАВИТЬ ЭТО */
+.turn-opponent-red {
+    color: #db4437;
+}
+
+.turn-opponent-blue {
+    color: #4285f4;
+}

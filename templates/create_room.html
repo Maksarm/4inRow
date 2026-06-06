@@ -52,14 +52,28 @@
 const socket = io();
 let roomCode = null;
 
-socket.on('connect', async () => {
-    console.log('Сокет подключен');
+socket.on('connect', () => {
+    console.log('Сокет подключен, ID:', socket.id);
 
-    const response = await fetch('/api/create-room', {
+    // Создаём комнату
+    fetch('/api/create-room', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ host_sid: socket.id })
+    }).then(res => res.json()).then(data => {
+        if (data.success) {
+            roomCode = data.room_code;
+            document.getElementById('roomCode').textContent = roomCode;
+
+            // Регистрируемся КАК ХОСТ
+            socket.emit('register_player', {
+                room_code: roomCode,
+                player_sid: socket.id,
+                is_host: true  // 👈 флаг
+            });
+        }
     });
+});
 
     const data = await response.json();
     console.log('Ответ сервера:', data);

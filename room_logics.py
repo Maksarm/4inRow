@@ -20,6 +20,9 @@ class Room:
         self.host_color = 'red'
         self.player_color = 'blue'
 
+        # Сразу создаём поле
+        self._init_game_field()
+
     def add_player(self, player_id):
         """Добавить игрока в комнату"""
         if not self.is_active:
@@ -33,7 +36,7 @@ class Room:
         # Если набралось 2 игрока - начинаем игру
         if len(self.players) == 2:
             self.status = 'playing'
-            self._init_game_field()
+            self.current_player = 0  # красный ходит первым
 
         return True, "OK"
 

@@ -18,9 +18,10 @@
         socket.on('connect', () => {
             console.log('redirector: отправляем register_player');
             socket.emit('register_player', {
-                room_code: roomCode,
-                player_sid: socket.id
-            });
+        room_code: roomCode,
+        player_sid: socket.id,
+        is_host: false  // 👈 флаг
+    });
         });
 
         socket.on('registered', () => {
