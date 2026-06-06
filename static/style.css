@@ -638,3 +638,24 @@ body {
 .shake {
     animation: shake 0.3s ease-in-out 0s 2;
 }
+
+.skin-option {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid #333;
+    transition: all 0.2s;
+    background-size: cover;
+    background-position: center;
+}
+
+.skin-option:hover {
+    transform: scale(1.1);
+    border-color: #db4437;
+}
+
+.skin-option.selected {
+    border-color: #db4437;
+    box-shadow: 0 0 8px rgba(219, 68, 55, 0.5);
+}

@@ -19,6 +19,8 @@ class Room:
         self.player_sid = None
         self.host_color = 'red'
         self.player_color = 'blue'
+        self.red_skin = 'default'
+        self.blue_skin = 'default'
 
         # Сразу создаём поле
         self._init_game_field()

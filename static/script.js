@@ -298,3 +298,239 @@ socket.on('rematch_accepted', (data) => {
     updateTurnDisplay();
     hideWinner();
 });
+
+// ========== 12. ВЫБОР СКИНОВ ФИШЕК ==========
+const redSkins = [
+    { id: 'default', name: 'Классический', type: 'color', color: '#db4437' },
+    { id: 'arbuz', name: 'Арбуз', type: 'image', path: '/static/images/arbuz.png' },
+    { id: 'ball', name: 'Мяч', type: 'image', path: '/static/images/ball.png' },
+    { id: 'sign', name: 'Знак', type: 'image', path: '/static/images/sign.png' },
+    { id: 'smile', name: 'Смайл', type: 'image', path: '/static/images/smile.png' },
+    { id: 'tomato', name: 'Помидор', type: 'image', path: '/static/images/tomato.png' }
+];
+
+const blueSkins = [
+    { id: 'default', name: 'Классический', type: 'color', color: '#4285f4' },
+    { id: 'button', name: 'Кнопка', type: 'image', path: '/static/images/button.png' },
+    { id: 'planet', name: 'Планета', type: 'image', path: '/static/images/planet.png' },
+    { id: 'vk', name: 'VK', type: 'image', path: '/static/images/vk.png' },
+    { id: 'waterdrop', name: 'Капля', type: 'image', path: '/static/images/waterdrop.png' },
+    { id: 'circle', name: 'Круг', type: 'image', path: '/static/images/circle.png' }
+];
+
+let currentBoard = null;
+let myRedSkin = localStorage.getItem('myRedSkin') || 'default';
+let myBlueSkin = localStorage.getItem('myBlueSkin') || 'default';
+
+// Инициализация меню выбора скинов (только своего цвета)
+function initSkinSelector() {
+    const container = document.getElementById('skinOptions');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    // Показываем только скины своего цвета
+    if (myColor === 'red') {
+        const title = document.createElement('div');
+        title.style.cssText = 'color: #db4437; width: 100%; margin-bottom: 10px; font-size: 0.8rem; font-weight: bold;';
+        title.textContent = 'ВЫБЕРИ ФИШКУ (КРАСНЫЕ):';
+        container.appendChild(title);
+
+        const skinsContainer = document.createElement('div');
+        skinsContainer.style.cssText = 'display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;';
+
+        redSkins.forEach(skin => {
+            const option = document.createElement('div');
+            option.className = 'skin-option';
+            if (myRedSkin === skin.id) option.classList.add('selected');
+            option.title = skin.name;
+
+            if (skin.type === 'color') {
+                option.style.backgroundColor = skin.color;
+            } else {
+                option.style.backgroundImage = `url('${skin.path}')`;
+                option.style.backgroundSize = 'cover';
+                option.style.backgroundColor = '#1a1a2e';
+            }
+
+            option.onclick = () => {
+                myRedSkin = skin.id;
+                localStorage.setItem('myRedSkin', skin.id);
+
+                // Перерисовываем поле у себя
+                if (currentBoard) updateBoardWithSkins(currentBoard);
+
+                // Отправляем скин на сервер для синхронизации
+                socket.emit('update_skin', {
+                    room_code: currentRoomCode,
+                    color: 'red',
+                    skin_id: skin.id
+                });
+
+                // Обновляем выделение
+                skinsContainer.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+            };
+            skinsContainer.appendChild(option);
+        });
+        container.appendChild(skinsContainer);
+
+    } else if (myColor === 'blue') {
+        const title = document.createElement('div');
+        title.style.cssText = 'color: #4285f4; width: 100%; margin-bottom: 10px; font-size: 0.8rem; font-weight: bold;';
+        title.textContent = 'ВЫБЕРИ ФИШКУ (СИНИЕ):';
+        container.appendChild(title);
+
+        const skinsContainer = document.createElement('div');
+        skinsContainer.style.cssText = 'display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;';
+
+        blueSkins.forEach(skin => {
+            const option = document.createElement('div');
+            option.className = 'skin-option';
+            if (myBlueSkin === skin.id) option.classList.add('selected');
+            option.title = skin.name;
+
+            if (skin.type === 'color') {
+                option.style.backgroundColor = skin.color;
+            } else {
+                option.style.backgroundImage = `url('${skin.path}')`;
+                option.style.backgroundSize = 'cover';
+                option.style.backgroundColor = '#1a1a2e';
+            }
+
+            option.onclick = () => {
+                myBlueSkin = skin.id;
+                localStorage.setItem('myBlueSkin', skin.id);
+
+                if (currentBoard) updateBoardWithSkins(currentBoard);
+
+                socket.emit('update_skin', {
+                    room_code: currentRoomCode,
+                    color: 'blue',
+                    skin_id: skin.id
+                });
+
+                skinsContainer.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+            };
+            skinsContainer.appendChild(option);
+        });
+        container.appendChild(skinsContainer);
+    }
+}
+
+// Отрисовка поля с текущими скинами (свои скины у каждого игрока)
+function updateBoardWithSkins(board) {
+    const container = document.getElementById('gameBoard');
+    if (!container) return;
+
+    const cells = container.querySelectorAll('.board-cell');
+    const rows = boardSize;
+    const cols = boardSize + 1;
+
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+            const cell = cells[row * cols + col];
+            const value = board[row][col];
+
+            cell.innerHTML = '';
+            cell.classList.remove('red', 'blue');
+            cell.style.backgroundColor = '#1a1a2e';
+            cell.style.backgroundImage = 'none';
+            cell.style.backgroundSize = 'cover';
+
+            if (value === 'red') {
+                const skin = redSkins.find(s => s.id === myRedSkin);
+                if (skin && skin.type === 'image') {
+                    cell.style.backgroundImage = `url('${skin.path}')`;
+                    cell.style.backgroundSize = 'cover';
+                } else {
+                    cell.style.backgroundColor = '#db4437';
+                }
+            } else if (value === 'blue') {
+                const skin = blueSkins.find(s => s.id === myBlueSkin);
+                if (skin && skin.type === 'image') {
+                    cell.style.backgroundImage = `url('${skin.path}')`;
+                    cell.style.backgroundSize = 'cover';
+                } else {
+                    cell.style.backgroundColor = '#4285f4';
+                }
+            }
+        }
+    }
+}
+
+// Получение обновления скина от другого игрока (обновляем скин ДРУГОГО цвета)
+socket.on('skin_updated', (data) => {
+    console.log('🎨 Скин обновлён другим игроком:', data);
+
+    // Если другой игрок выбрал скин для красных - обновляем красный скин у себя
+    if (data.color === 'red' && myColor === 'blue') {
+        myRedSkin = data.skin_id;
+        localStorage.setItem('myRedSkin', data.skin_id);
+        if (currentBoard) updateBoardWithSkins(currentBoard);
+    }
+    // Если другой игрок выбрал скин для синих - обновляем синий скин у себя
+    else if (data.color === 'blue' && myColor === 'red') {
+        myBlueSkin = data.skin_id;
+        localStorage.setItem('myBlueSkin', data.skin_id);
+        if (currentBoard) updateBoardWithSkins(currentBoard);
+    }
+});
+
+// Сохраняем поле при ходе
+socket.on('move_made', (data) => {
+    if (data.board) {
+        currentBoard = data.board;
+        updateBoardWithSkins(currentBoard);
+    }
+    if (data.current_player !== undefined) currentPlayer = data.current_player;
+    updateTurnDisplay();
+
+    if (data.winner) {
+        showWinner(data.winner);
+    } else if (data.draw) {
+        document.getElementById('winnerText').innerHTML = 'НИЧЬЯ!';
+        document.getElementById('winnerText').style.color = 'white';
+        document.getElementById('winnerOverlay').style.display = 'flex';
+    }
+});
+
+// В game_init добавляем инициализацию меню
+socket.on('game_init', (data) => {
+    myPlayerIndex = data.player_index;
+    myColor = data.player_color;
+    currentPlayer = data.current_player;
+    boardSize = data.board_size;
+    currentBoard = null;
+
+    if (myPlayerIndex === 1) {
+        localStorage.setItem('lastRoomCode', currentRoomCode);
+        localStorage.setItem('lastRole', 'player');
+    }
+
+    renderEmptyBoard();
+    updateTurnDisplay();
+    initSkinSelector();
+});
+
+// В start_game добавляем инициализацию меню
+socket.on('start_game', (data) => {
+    currentPlayer = data?.current_player ?? 0;
+    boardSize = data?.board_size ?? 6;
+    renderEmptyBoard();
+    showScreen('gameScreen');
+    setTimeout(() => {
+        updateTurnDisplay();
+        initSkinSelector();
+    }, 100);
+});
+
+// В реванше очищаем поле
+socket.on('rematch_accepted', (data) => {
+    renderEmptyBoard();
+    currentPlayer = 0;
+    updateTurnDisplay();
+    hideWinner();
+    currentBoard = null;
+});

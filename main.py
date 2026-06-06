@@ -111,5 +111,25 @@ def handle_rematch(data):
     }, to=room.host_sid)
 
 
+@socketio.on('update_skin')
+def handle_update_skin(data):
+    room_code = data.get('room_code')
+    color = data.get('color')
+    skin_id = data.get('skin_id')
+
+    room = rmg.get_room(room_code)
+    if not room:
+        return
+
+    # Рассылаем всем в комнате (обоим игрокам)
+    socketio.emit('skin_updated', {
+        'color': color,
+        'skin_id': skin_id
+    }, to=room.host_sid)
+    socketio.emit('skin_updated', {
+        'color': color,
+        'skin_id': skin_id
+    }, to=room.player_sid)
+
 if __name__ == '__main__':
     socketio.run(app, debug=True, port=5000, allow_unsafe_werkzeug=True, use_reloader=False)
