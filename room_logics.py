@@ -22,7 +22,6 @@ class Room:
         self.red_skin = 'default'
         self.blue_skin = 'default'
 
-        # Сразу создаём поле
         self._init_game_field()
 
     def add_player(self, player_id):

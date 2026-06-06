@@ -659,3 +659,45 @@ body {
     border-color: #db4437;
     box-shadow: 0 0 8px rgba(219, 68, 55, 0.5);
 }
+
+.main-container {
+    width: 100%;
+    max-width: 900px;  /* было 560px, увеличиваем */
+    margin: 0 auto;
+}
+
+.game-board-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+    padding: 0 10px;
+}
+
+.board-cell {
+    width: 45px;
+    height: 45px;
+    margin: 3px;
+}
+
+/* Для маленьких экранов */
+@media (max-width: 700px) {
+    .board-cell {
+        width: 35px;
+        height: 35px;
+        margin: 2px;
+    }
+
+    .hero-card {
+        padding: 1rem;
+    }
+}
+
+/* Для экранов 8x9 */
+@media (min-width: 900px) {
+    .board-cell {
+        width: 50px;
+        height: 50px;
+        margin: 4px;
+    }
+}

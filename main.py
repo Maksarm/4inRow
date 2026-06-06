@@ -13,11 +13,16 @@ def index():
 
 
 @socketio.on('create_room')
-def handle_create_room():
+def handle_create_room(data):
     """Создание новой комнаты (хост)"""
-    code = rmg.create_room()
+    board_size = data.get('board_size', 6)
+
+    code = rmg.create_room(board_size=board_size)
     room = rmg.get_room(code)
     room.host_sid = request.sid
+    room.status = 'waiting'
+    room.current_player = 0
+    room.board_size = board_size
 
     emit('room_created', {
         'room_code': code,
@@ -27,9 +32,32 @@ def handle_create_room():
     })
 
 
+@socketio.on('update_room_size')
+def handle_update_room_size(data):
+    room_code = data.get('room_code')
+    new_size = data.get('board_size')
+
+    if room_code not in rmg.rooms:
+        return
+
+    room = rmg[room_code]
+
+    room.board_size = new_size
+
+    room._init_game_field()
+    room.current_player = 0
+    room.status = 'waiting' if room.player_sid is None else 'playing'
+
+    print(f"📏 Размер поля в комнате {room_code} изменён на {new_size}")
+
+    # Рассылаем обновление всем в комнате
+    socketio.emit('room_size_updated', {
+        'board_size': new_size
+    }, room=room_code)
+
+
 @socketio.on('join_room')
 def handle_join_room(data):
-    """Вход в существующую комнату (игрок)"""
     room_code = data.get('room_code')
 
     if room_code not in rmg.rooms:
@@ -38,22 +66,20 @@ def handle_join_room(data):
 
     room = rmg[room_code]
     room.status = 'playing'
-
+    room.current_player = 0
 
     emit('game_init', {
         'player_index': 1,
         'player_color': 'blue',
         'current_player': room.current_player,
-        'board_size': room.board_size
-    })
+        'board_size': room.board_size  # 👈 отправляем размер
+    }, to=request.sid)
 
     if room.host_sid:
-        socketio.emit('player_joined', {
-            'room_code': room_code
-        }, to=room.host_sid)
-
         socketio.emit('start_game', {
-            'room_code': room_code
+            'room_code': room_code,
+            'current_player': room.current_player,
+            'board_size': room.board_size  # 👈 отправляем размер
         }, to=room.host_sid)
 
 

@@ -181,8 +181,11 @@ socket.on('move_error', (data) => {
 
 // ========== 6. КНОПКИ ==========
 document.getElementById('createRoomBtn').onclick = () => {
+    const boardSizeSelect = document.getElementById('boardSize');
+    const selectedSize = parseInt(boardSizeSelect.value);
+
     showScreen('createScreen');
-    socket.emit('create_room');
+    socket.emit('create_room', { board_size: selectedSize });
 };
 
 document.getElementById('createBackBtn').onclick = () => {
@@ -496,13 +499,11 @@ socket.on('move_made', (data) => {
     }
 });
 
-// В game_init добавляем инициализацию меню
 socket.on('game_init', (data) => {
     myPlayerIndex = data.player_index;
     myColor = data.player_color;
     currentPlayer = data.current_player;
-    boardSize = data.board_size;
-    currentBoard = null;
+    boardSize = data.board_size;  // 👈 получаем размер
 
     if (myPlayerIndex === 1) {
         localStorage.setItem('lastRoomCode', currentRoomCode);
@@ -514,15 +515,14 @@ socket.on('game_init', (data) => {
     initSkinSelector();
 });
 
-// В start_game добавляем инициализацию меню
 socket.on('start_game', (data) => {
     currentPlayer = data?.current_player ?? 0;
-    boardSize = data?.board_size ?? 6;
+    boardSize = data?.board_size ?? 6;  // 👈 получаем размер
     renderEmptyBoard();
     showScreen('gameScreen');
     setTimeout(() => {
         updateTurnDisplay();
-        initSkinSelector();
+        initSkinSelector();  // ✅ уже есть
     }, 100);
 });
 
@@ -533,4 +533,33 @@ socket.on('rematch_accepted', (data) => {
     updateTurnDisplay();
     hideWinner();
     currentBoard = null;
+});
+
+// ========== НАСТРОЙКИ КОМНАТЫ ==========
+const boardSizeSelect = document.getElementById('boardSize');
+if (boardSizeSelect) {
+    boardSizeSelect.addEventListener('change', (e) => {
+        const newSize = parseInt(e.target.value);
+        if (currentRoomCode) {
+            console.log('📏 Меняем размер поля на:', newSize);
+            socket.emit('update_room_size', {
+                room_code: currentRoomCode,
+                board_size: newSize
+            });
+        }
+    });
+}
+
+// Получение обновления размера от сервера
+socket.on('room_size_updated', (data) => {
+    console.log('📥 Получено обновление размера поля:', data.board_size);
+    boardSize = data.board_size;
+
+    // Перерисовываем поле с новым размером
+    if (currentBoard) {
+        renderEmptyBoard();
+    }
+
+    // Обновляем отображение
+    updateTurnDisplay();
 });
