@@ -1,10 +1,20 @@
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
 from room_logics import RoomManager
+import time, threading
 
 app = Flask(__name__)
 rmg = RoomManager()
 socketio = SocketIO(app, cors_allowed_origins="*")
+
+
+def clean_rooms_periodically():
+    while True:
+        time.sleep(3600)
+        rmg.clean_old_rooms()
+
+
+threading.Thread(target=clean_rooms_periodically, daemon=True).start()
 
 
 @app.route('/')
@@ -44,13 +54,10 @@ def handle_update_room_size(data):
 
     room.board_size = new_size
 
-    room._init_game_field()
+    room.init_game_field()
     room.current_player = 0
     room.status = 'waiting' if room.player_sid is None else 'playing'
 
-    print(f"📏 Размер поля в комнате {room_code} изменён на {new_size}")
-
-    # Рассылаем обновление всем в комнате
     socketio.emit('room_size_updated', {
         'board_size': new_size
     }, room=room_code)
@@ -72,14 +79,14 @@ def handle_join_room(data):
         'player_index': 1,
         'player_color': 'blue',
         'current_player': room.current_player,
-        'board_size': room.board_size  # 👈 отправляем размер
+        'board_size': room.board_size
     }, to=request.sid)
 
     if room.host_sid:
         socketio.emit('start_game', {
             'room_code': room_code,
             'current_player': room.current_player,
-            'board_size': room.board_size  # 👈 отправляем размер
+            'board_size': room.board_size
         }, to=room.host_sid)
 
 
@@ -92,10 +99,6 @@ def handle_make_move(data):
 
     room = rmg[room_code]
     success, row, error, winner, is_draw = room.make_move(col, player_index)
-
-    if not success:
-        emit('move_error', {'error': error}, to=request.sid)
-        return
 
     socketio.emit('move_made', {
         'board': room.field,
@@ -243,6 +246,7 @@ def handle_local_reset_game(data):
     emit('local_game_reset', {
         'board_size': room.board_size
     }, to=request.sid)
+
 
 if __name__ == '__main__':
     socketio.run(app, debug=True, port=5000, allow_unsafe_werkzeug=True, use_reloader=False)

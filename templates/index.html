@@ -6,11 +6,10 @@
     <title>4 в ряд</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
-     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </head>
 <body>
     <div class="main-container">
-        <!-- ЭКРАН 1: ЛОББИ -->
         <div id="lobbyScreen" class="screen active">
             <div class="hero-card">
                 <div class="game-title">
@@ -30,29 +29,28 @@
                 </div>
 
                 <div class="action-buttons">
-    <button class="btn btn-secondary btn-block" id="createRoomBtn">
-        ОНЛАЙН ИГРА
-    </button>
+                    <button class="btn btn-secondary btn-block" id="createRoomBtn">
+                        ОНЛАЙН ИГРА
+                    </button>
 
-    <!-- ЛОКАЛЬНАЯ ИГРА -->
-    <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #2a2a40;">
-        <button class="btn btn-outline btn-block" id="localGameBtn">
-            ЛОКАЛЬНАЯ ИГРА
-        </button>
-        <div class="setting-row" style="margin-bottom: 0.75rem; margin-top: 0.75rem;">
-            <select class="setting-select" id="localBoardSize" style="width: 100%;">
-                <option value="6">6×7 (классика)</option>
-                <option value="5">5×6</option>
-                <option value="7">7×8</option>
-                <option value="8">8×9</option>
-            </select>
-        </div>
-    </div>
-</div>
+                    <!-- ЛОКАЛЬНАЯ ИГРА -->
+                    <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #2a2a40;">
+                        <button class="btn btn-outline btn-block" id="localGameBtn">
+                            ЛОКАЛЬНАЯ ИГРА
+                        </button>
+                        <div class="setting-row" style="margin-bottom: 0.75rem; margin-top: 0.75rem;">
+                            <select class="setting-select" id="localBoardSize" style="width: 100%;">
+                                <option value="6">6×7 (классика)</option>
+                                <option value="5">5×6</option>
+                                <option value="7">7×8</option>
+                                <option value="8">8×9</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- ЭКРАН 2: СОЗДАНИЕ ОНЛАЙН КОМНАТЫ -->
         <div id="createScreen" class="screen">
             <div class="hero-card">
                 <button class="back-btn" id="createBackBtn">← Назад</button>
@@ -62,17 +60,17 @@
                 </div>
 
                 <div class="room-code-section">
-                    <div class="room-code-label">🏠 КОД КОМНАТЫ</div>
+                    <div class="room-code-label">КОД КОМНАТЫ</div>
                     <div class="room-code-display">
                         <span id="roomCode">----</span>
                     </div>
-                    <button class="btn-copy" id="copyCodeBtn">📋 КОПИРОВАТЬ ССЫЛКУ</button>
+                    <button class="btn-copy" id="copyCodeBtn">КОПИРОВАТЬ ССЫЛКУ</button>
                 </div>
 
                 <div class="settings-section">
-                    <div class="settings-title">⚙️ НАСТРОЙКИ ИГРЫ</div>
+                    <div class="settings-title">⚙НАСТРОЙКИ ИГРЫ</div>
                     <div class="setting-row">
-                        <label class="setting-label">📏 Размер поля</label>
+                        <label class="setting-label">Размер поля</label>
                         <select class="setting-select" id="boardSize">
                             <option value="6">6×7 (классика)</option>
                             <option value="5">5×6</option>
@@ -90,7 +88,6 @@
             </div>
         </div>
 
-        <!-- ЭКРАН 3: ОНЛАЙН ИГРА -->
         <div id="gameScreen" class="screen">
             <div class="hero-card">
                 <button class="back-btn" id="gameExitBtn">← Выйти</button>
@@ -110,61 +107,57 @@
                     <div class="game-board" id="gameBoard"></div>
                 </div>
 
-                <!-- Меню выбора фишек -->
                 <div class="skin-selector" style="margin-top: 1.5rem; text-align: center;">
                     <div id="skinOptions" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;"></div>
                 </div>
 
-                <!-- ОКОШКО ПОБЕДИТЕЛЯ -->
                 <div id="winnerOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center;">
                     <div style="background: rgba(20, 20, 35, 0.95); backdrop-filter: blur(12px); border-radius: 2rem; padding: 2rem; text-align: center; border: 1px solid rgba(66, 133, 244, 0.3); min-width: 280px;">
                         <div id="winnerText" style="font-size: 2rem; font-weight: bold; margin-bottom: 1.5rem;"></div>
-                        <button id="rematchBtn" class="btn" style="background: #4285f4; color: white; border: none; border-radius: 2rem; padding: 0.85rem 2rem; font-size: 1.2rem; cursor: pointer;">🔄 РЕВАНШ</button>
+                        <button id="rematchBtn" class="btn" style="background: #4285f4; color: white; border: none; border-radius: 2rem; padding: 0.85rem 2rem; font-size: 1.2rem; cursor: pointer;">РЕВАНШ</button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- ЭКРАН 4: ЛОКАЛЬНАЯ ИГРА -->
-<div id="localGameScreen" class="screen">
-    <div class="hero-card">
-        <button class="back-btn" id="localBackBtn">← Назад</button>
+        <div id="localGameScreen" class="screen">
+            <div class="hero-card">
+                <button class="back-btn" id="localBackBtn">← Назад</button>
 
-        <div class="game-title">
-            <h1>ЛОКАЛЬНАЯ ИГРА</h1>
-            <p>Игрок 1 (Красный) vs Игрок 2 (Синий)</p>
-        </div>
+                <div class="game-title">
+                    <h1>ЛОКАЛЬНАЯ ИГРА</h1>
+                    <p>Игрок 1 (Красный) vs Игрок 2 (Синий)</p>
+                </div>
 
-        <div class="turn-info">
-            <div class="turn-indicator" id="localTurnIndicator">
-                <span class="turn-text">Ожидание...</span>
-            </div>
-        </div>
+                <div class="turn-info">
+                    <div class="turn-indicator" id="localTurnIndicator">
+                        <span class="turn-text">Ожидание...</span>
+                    </div>
+                </div>
 
-        <div class="game-board-container">
-            <div class="game-board" id="localGameBoard"></div>
-        </div>
+                <div class="game-board-container">
+                    <div class="game-board" id="localGameBoard"></div>
+                </div>
 
-        <!-- Меню выбора фишек -->
-        <div class="skin-selector" style="margin-top: 1.5rem; text-align: center;">
-            <div style="margin-bottom: 1rem;">
-                <div style="color: #db4437; margin-bottom: 8px; font-size: 0.7rem; font-weight: bold;">КРАСНЫЕ ФИШКИ</div>
-                <div id="localRedSkins" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;"></div>
-            </div>
-            <div>
-                <div style="color: #4285f4; margin-bottom: 8px; font-size: 0.7rem; font-weight: bold;">СИНИЕ ФИШКИ</div>
-                <div id="localBlueSkins" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;"></div>
-            </div>
-        </div>
+                <div class="skin-selector" style="margin-top: 1.5rem; text-align: center;">
+                    <div style="margin-bottom: 1rem;">
+                        <div style="color: #db4437; margin-bottom: 8px; font-size: 0.7rem; font-weight: bold;">КРАСНЫЕ ФИШКИ</div>
+                        <div id="localRedSkins" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;"></div>
+                    </div>
+                    <div>
+                        <div style="color: #4285f4; margin-bottom: 8px; font-size: 0.7rem; font-weight: bold;">СИНИЕ ФИШКИ</div>
+                        <div id="localBlueSkins" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;"></div>
+                    </div>
+                </div>
 
-        <!-- ОКОШКО ПОБЕДИТЕЛЯ (как в онлайн игре) -->
-        <div id="localWinnerOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center;">
-            <div style="background: rgba(20, 20, 35, 0.95); backdrop-filter: blur(12px); border-radius: 2rem; padding: 2rem; text-align: center; border: 1px solid rgba(66, 133, 244, 0.3); min-width: 280px;">
-                <div id="localWinnerText" style="font-size: 2rem; font-weight: bold; margin-bottom: 1.5rem;"></div>
-                <button id="localRematchBtn" class="btn" style="background: #4285f4; color: white; border: none; border-radius: 2rem; padding: 0.85rem 2rem; font-size: 1.2rem; cursor: pointer;">🔄 НОВАЯ ИГРА</button>
+                <div id="localWinnerOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center;">
+                    <div style="background: rgba(20, 20, 35, 0.95); backdrop-filter: blur(12px); border-radius: 2rem; padding: 2rem; text-align: center; border: 1px solid rgba(66, 133, 244, 0.3); min-width: 280px;">
+                        <div id="localWinnerText" style="font-size: 2rem; font-weight: bold; margin-bottom: 1.5rem;"></div>
+                        <button id="localRematchBtn" class="btn" style="background: #4285f4; color: white; border: none; border-radius: 2rem; padding: 0.85rem 2rem; font-size: 1.2rem; cursor: pointer;">🔄 НОВАЯ ИГРА</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</div>
 </body>
 </html>

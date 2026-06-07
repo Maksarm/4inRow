@@ -22,48 +22,13 @@ class Room:
         self.red_skin = 'default'
         self.blue_skin = 'default'
 
-        self._init_game_field()
+        self.init_game_field()
 
-    def add_player(self, player_id):
-        """Добавить игрока в комнату"""
-        if not self.is_active:
-            return False, "Комната неактивна"
-        if len(self.players) >= 2:
-            return False, "Комната заполнена"
-        if player_id in self.players:
-            return False, "Игрок уже в комнате"
-        self.players.append(player_id)
-
-        if len(self.players) == 2:
-            self.status = 'playing'
-            self.current_player = 0
-        return True, "OK"
-
-    def _init_game_field(self):
+    def init_game_field(self):
         """Создать игровое поле (rows x cols)"""
         rows = self.board_size
         cols = self.board_size + 1
         self.field = [[None] * cols for _ in range(rows)]
-
-    def is_full(self):
-        """Проверка, полная ли комната"""
-        return len(self.players) >= 2
-
-    def is_empty(self):
-        """Проверка, пустая ли комната"""
-        return len(self.players) == 0
-
-    def to_dict(self):
-        """Преобразовать в словарь для отправки клиенту"""
-        return {
-            'code': self.code,
-            'board_size': self.board_size,
-            'players_count': len(self.players),
-            'status': self.status,
-            'current_player': self.current_player,
-            'field': self.field,
-            'is_active': self.is_active
-        }
 
     def get_age_seconds(self):
         """Возраст комнаты в секундах"""
@@ -80,20 +45,20 @@ class Room:
         if col < 0 or col >= cols:
             return False, None, "Неверная колонка", None, False
 
-        row = self._drop_piece(col)
+        row = self.drop_piece(col)
         if row is None:
             return False, None, "Колонка заполнена", None, False
 
         piece = 'red' if player_index == 0 else 'blue'
         self.field[row][col] = piece
 
-        winner = self._check_win(row, col, piece)
+        winner = self.check_win(row, col, piece)
         if winner:
             self.status = 'finished'
             self.winner = piece
             return True, row, None, piece, False
 
-        is_draw = self._check_draw()
+        is_draw = self.check_draw()
         if is_draw:
             self.status = 'finished'
             return True, row, None, None, True
@@ -101,14 +66,14 @@ class Room:
         self.current_player = 1 - self.current_player
         return True, row, None, None, False
 
-    def _drop_piece(self, col):
+    def drop_piece(self, col):
         rows = self.board_size
         for row in range(rows - 1, -1, -1):
             if self.field[row][col] is None:
                 return row
         return None
 
-    def _check_win(self, row, col, piece):
+    def check_win(self, row, col, piece):
         rows = self.board_size
         cols = self.board_size + 1
 
@@ -175,7 +140,7 @@ class Room:
 
         return False
 
-    def _check_draw(self):
+    def check_draw(self):
         rows = self.board_size
         cols = self.board_size + 1
         for row in range(rows):
@@ -183,13 +148,6 @@ class Room:
                 if self.field[row][col] is None:
                     return False
         return True
-
-    def reset_game(self):
-        """Сброс игры для реванша"""
-        self._init_game_field()
-        self.status = 'playing'
-        self.current_player = 0
-        self.winner = None
 
 
 class RoomManager:
@@ -236,9 +194,7 @@ class RoomManager:
         return len(to_delete)
 
     def __getitem__(self, code):
-        """Позволяет писать: room = rmg['1234']"""
         return self.rooms[code]
 
     def __setitem__(self, code, room):
-        """Позволяет писать: rmg['1234'] = room"""
         self.rooms[code] = room

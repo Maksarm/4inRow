@@ -1,20 +1,16 @@
-console.log('=== SCRIPT.JS ЗАГРУЖЕН ===');
-
-// ========== 1. СОЗДАЁМ СОКЕТ ПЕРВЫМ ==========
+// создание сокета
 const socket = io({
     transports: ['websocket', 'polling'],
     reconnection: true,
     reconnectionAttempts: 5
 });
 
-// ========== 2. ПЕРЕМЕННЫЕ ==========
 let currentRoomCode = null;
 let myPlayerIndex = null;
 let myColor = null;
 let currentPlayer = null;
 let boardSize = null;
 
-// ========== 3. ФУНКЦИИ ЭКРАНОВ ==========
 function showScreen(screenId) {
     document.querySelectorAll('.screen').forEach(screen => {
         screen.classList.remove('active');
@@ -22,7 +18,6 @@ function showScreen(screenId) {
     document.getElementById(screenId).classList.add('active');
 }
 
-// ========== 4. ФУНКЦИИ ИГРЫ ==========
 function renderEmptyBoard() {
     const container = document.getElementById('gameBoard');
     if (!container) return;
@@ -43,7 +38,6 @@ function renderEmptyBoard() {
         }
         container.appendChild(rowDiv);
     }
-    console.log('✅ Поле отрисовано');
 }
 
 function updateBoard(board) {
@@ -67,10 +61,6 @@ function updateBoard(board) {
 
 function updateTurnDisplay() {
     const turnElement = document.getElementById('turnIndicator');
-    if (currentPlayer === null || myPlayerIndex === null) {
-        turnElement.innerHTML = '<span class="turn-text">⏳ Ожидание...</span>';
-        return;
-    }
 
     const isMyTurn = (currentPlayer === myPlayerIndex);
     const currentPlayerColor = (currentPlayer === 0) ? 'red' : 'blue';
@@ -94,14 +84,6 @@ function makeMove(col) {
     });
 }
 
-// ========== 5. СОБЫТИЯ СОКЕТА ==========
-socket.on('connect', () => {
-    console.log('✅✅✅ СОКЕТ ПОДКЛЮЧЕН! ID:', socket.id);
-});
-
-socket.on('connect_error', (error) => {
-    console.error('❌ Ошибка подключения:', error);
-});
 
 socket.on('room_created', (data) => {
     currentRoomCode = data.room_code;
@@ -111,9 +93,6 @@ socket.on('room_created', (data) => {
 
     document.getElementById('roomCode').textContent = currentRoomCode;
     document.getElementById('gameRoomCode').textContent = currentRoomCode;
-
-    localStorage.setItem('lastRoomCode', currentRoomCode);
-    localStorage.setItem('lastRole', 'host');
 });
 
 socket.on('join_error', (data) => {
@@ -128,58 +107,6 @@ socket.on('join_error', (data) => {
     input.value = '';
 });
 
-socket.on('game_init', (data) => {
-    showScreen('gameScreen');
-    myPlayerIndex = data.player_index;
-    myColor = data.player_color;
-    currentPlayer = data.current_player;
-    boardSize = data.board_size;
-
-    if (myPlayerIndex === 1) {
-        localStorage.setItem('lastRoomCode', currentRoomCode);
-        localStorage.setItem('lastRole', 'player');
-    }
-
-    renderEmptyBoard();
-    updateTurnDisplay();
-});
-
-socket.on('start_game', (data) => {
-    currentPlayer = data?.current_player ?? 0;
-    renderEmptyBoard();
-    showScreen('gameScreen');
-    setTimeout(() => updateTurnDisplay(), 100);
-});
-
-socket.on('game_restored', (data) => {
-    myPlayerIndex = data.player_index;
-    myColor = data.player_color;
-    currentPlayer = data.current_player;
-    boardSize = data.board_size;
-    renderEmptyBoard();
-    updateTurnDisplay();
-});
-
-// ========== ЕДИНСТВЕННЫЙ ОБРАБОТЧИК move_made ==========
-socket.on('move_made', (data) => {
-    if (data.board) updateBoard(data.board);
-    if (data.current_player !== undefined) currentPlayer = data.current_player;
-    updateTurnDisplay();
-
-    if (data.winner) {
-        showWinner(data.winner);
-    } else if (data.draw) {
-        document.getElementById('winnerText').innerHTML = 'НИЧЬЯ!';
-        document.getElementById('winnerText').style.color = 'white';
-        document.getElementById('winnerOverlay').style.display = 'flex';
-    }
-});
-
-socket.on('move_error', (data) => {
-    alert(data.error);
-});
-
-// ========== 6. КНОПКИ ==========
 document.getElementById('createRoomBtn').onclick = () => {
     const boardSizeSelect = document.getElementById('boardSize');
     const selectedSize = parseInt(boardSizeSelect.value);
@@ -204,32 +131,28 @@ document.getElementById('copyCodeBtn').onclick = () => {
         navigator.clipboard.writeText(link);
     }
 };
-// Копирование ссылки с инверсией цветов
-const copyBtn = document.getElementById('copyCodeBtn');
 
+const copyBtn = document.getElementById('copyCodeBtn');
 copyBtn.onclick = () => {
     if (currentRoomCode) {
         const link = window.location.origin + '/?room=' + currentRoomCode;
         navigator.clipboard.writeText(link);
 
-        // Инверсия цветов
         const originalBg = copyBtn.style.backgroundColor;
         const originalColor = copyBtn.style.color;
 
         copyBtn.style.backgroundColor = '#ffffff';
         copyBtn.style.color = '#4285f4';
-        copyBtn.textContent = '✅ СКОПИРОВАНО!';
+        copyBtn.textContent = 'СКОПИРОВАНО!';
 
-        // Возвращаем обратно через 1.5 секунды
         setTimeout(() => {
             copyBtn.style.backgroundColor = originalBg;
             copyBtn.style.color = originalColor;
-            copyBtn.textContent = '📋 КОПИРОВАТЬ ССЫЛКУ';
+            copyBtn.textContent = 'КОПИРОВАТЬ ССЫЛКУ';
         }, 1500);
     }
 };
 
-// ========== 7. ВВОД КОДА ==========
 const roomCodeInput = document.getElementById('roomCodeInput');
 roomCodeInput.addEventListener('input', (e) => {
     let value = e.target.value.replace(/\D/g, '');
@@ -243,20 +166,6 @@ roomCodeInput.addEventListener('input', (e) => {
     }
 });
 
-// ========== 8. ВОССТАНОВЛЕНИЕ ==========
-if (localStorage.getItem('lastRoomCode')) {
-    const savedRoomCode = localStorage.getItem('lastRoomCode');
-    const savedRole = localStorage.getItem('lastRole');
-    currentRoomCode = savedRoomCode;
-
-    if (savedRole === 'host') {
-        socket.emit('restore_host', { room_code: savedRoomCode });
-    } else if (savedRole === 'player') {
-        socket.emit('restore_player', { room_code: savedRoomCode });
-    }
-}
-
-// ========== 9. ПАРАМЕТР ИЗ URL ==========
 const urlParams = new URLSearchParams(window.location.search);
 const roomFromUrl = urlParams.get('room');
 if (roomFromUrl && roomFromUrl.length === 4) {
@@ -265,15 +174,12 @@ if (roomFromUrl && roomFromUrl.length === 4) {
     socket.emit('join_room', { room_code: roomFromUrl });
     showScreen('gameScreen');
     document.getElementById('gameRoomCode').textContent = roomFromUrl;
-    document.getElementById('turnIndicator').innerHTML = '<span class="turn-text">⏳ Подключение...</span>';
     window.history.replaceState({}, document.title, window.location.pathname);
 }
 
-// ========== 10. ОКОШКО ПОБЕДИТЕЛЯ ==========
 function showWinner(winner) {
     const winnerOverlay = document.getElementById('winnerOverlay');
     const winnerText = document.getElementById('winnerText');
-
     if (winner === 'red') {
         winnerText.innerHTML = 'ПОБЕДИЛ КРАСНЫЙ!';
         winnerText.style.color = '#db4437';
@@ -281,7 +187,6 @@ function showWinner(winner) {
         winnerText.innerHTML = 'ПОБЕДИЛ СИНИЙ!';
         winnerText.style.color = '#4285f4';
     }
-
     winnerOverlay.style.display = 'flex';
 }
 
@@ -289,20 +194,13 @@ function hideWinner() {
     document.getElementById('winnerOverlay').style.display = 'none';
 }
 
-// ========== 11. РЕВАНШ ==========
+// реванш
 document.getElementById('rematchBtn').onclick = () => {
     socket.emit('rematch', { room_code: currentRoomCode });
     hideWinner();
 };
 
-socket.on('rematch_accepted', (data) => {
-    renderEmptyBoard();
-    currentPlayer = 0;
-    updateTurnDisplay();
-    hideWinner();
-});
-
-// ========== 12. ВЫБОР СКИНОВ ФИШЕК ==========
+// выбор скинов
 const redSkins = [
     { id: 'default', name: 'Классический', type: 'color', color: '#db4437' },
     { id: 'arbuz', name: 'Арбуз', type: 'image', path: '/static/images/arbuz.png' },
@@ -325,18 +223,16 @@ let currentBoard = null;
 let myRedSkin = localStorage.getItem('myRedSkin') || 'default';
 let myBlueSkin = localStorage.getItem('myBlueSkin') || 'default';
 
-// Инициализация меню выбора скинов (только своего цвета)
 function initSkinSelector() {
     const container = document.getElementById('skinOptions');
     if (!container) return;
 
     container.innerHTML = '';
 
-    // Показываем только скины своего цвета
     if (myColor === 'red') {
         const title = document.createElement('div');
         title.style.cssText = 'color: #db4437; width: 100%; margin-bottom: 10px; font-size: 0.8rem; font-weight: bold;';
-        title.textContent = 'ВЫБЕРИ ФИШКУ (КРАСНЫЕ):';
+        title.textContent = 'ВЫБЕРИТЕ ФИШКУ (КРАСНЫЕ):';
         container.appendChild(title);
 
         const skinsContainer = document.createElement('div');
@@ -360,17 +256,13 @@ function initSkinSelector() {
                 myRedSkin = skin.id;
                 localStorage.setItem('myRedSkin', skin.id);
 
-                // Перерисовываем поле у себя
                 if (currentBoard) updateBoardWithSkins(currentBoard);
-
-                // Отправляем скин на сервер для синхронизации
                 socket.emit('update_skin', {
                     room_code: currentRoomCode,
                     color: 'red',
                     skin_id: skin.id
                 });
 
-                // Обновляем выделение
                 skinsContainer.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
                 option.classList.add('selected');
             };
@@ -381,7 +273,7 @@ function initSkinSelector() {
     } else if (myColor === 'blue') {
         const title = document.createElement('div');
         title.style.cssText = 'color: #4285f4; width: 100%; margin-bottom: 10px; font-size: 0.8rem; font-weight: bold;';
-        title.textContent = 'ВЫБЕРИ ФИШКУ (СИНИЕ):';
+        title.textContent = 'ВЫБЕРИТЕ ФИШКУ (СИНИЕ):';
         container.appendChild(title);
 
         const skinsContainer = document.createElement('div');
@@ -422,7 +314,6 @@ function initSkinSelector() {
     }
 }
 
-// Отрисовка поля с текущими скинами (свои скины у каждого игрока)
 function updateBoardWithSkins(board) {
     const container = document.getElementById('gameBoard');
     if (!container) return;
@@ -463,17 +354,12 @@ function updateBoardWithSkins(board) {
     }
 }
 
-// Получение обновления скина от другого игрока (обновляем скин ДРУГОГО цвета)
 socket.on('skin_updated', (data) => {
-    console.log('🎨 Скин обновлён другим игроком:', data);
-
-    // Если другой игрок выбрал скин для красных - обновляем красный скин у себя
     if (data.color === 'red' && myColor === 'blue') {
         myRedSkin = data.skin_id;
         localStorage.setItem('myRedSkin', data.skin_id);
         if (currentBoard) updateBoardWithSkins(currentBoard);
     }
-    // Если другой игрок выбрал скин для синих - обновляем синий скин у себя
     else if (data.color === 'blue' && myColor === 'red') {
         myBlueSkin = data.skin_id;
         localStorage.setItem('myBlueSkin', data.skin_id);
@@ -481,7 +367,6 @@ socket.on('skin_updated', (data) => {
     }
 });
 
-// Сохраняем поле при ходе
 socket.on('move_made', (data) => {
     if (data.board) {
         currentBoard = data.board;
@@ -503,7 +388,7 @@ socket.on('game_init', (data) => {
     myPlayerIndex = data.player_index;
     myColor = data.player_color;
     currentPlayer = data.current_player;
-    boardSize = data.board_size;  // 👈 получаем размер
+    boardSize = data.board_size;
 
     if (myPlayerIndex === 1) {
         localStorage.setItem('lastRoomCode', currentRoomCode);
@@ -517,16 +402,15 @@ socket.on('game_init', (data) => {
 
 socket.on('start_game', (data) => {
     currentPlayer = data?.current_player ?? 0;
-    boardSize = data?.board_size ?? 6;  // 👈 получаем размер
+    boardSize = data?.board_size ?? 6;
     renderEmptyBoard();
     showScreen('gameScreen');
     setTimeout(() => {
         updateTurnDisplay();
-        initSkinSelector();  // ✅ уже есть
+        initSkinSelector();
     }, 100);
 });
 
-// В реванше очищаем поле
 socket.on('rematch_accepted', (data) => {
     renderEmptyBoard();
     currentPlayer = 0;
@@ -535,13 +419,11 @@ socket.on('rematch_accepted', (data) => {
     currentBoard = null;
 });
 
-// ========== НАСТРОЙКИ КОМНАТЫ ==========
 const boardSizeSelect = document.getElementById('boardSize');
 if (boardSizeSelect) {
     boardSizeSelect.addEventListener('change', (e) => {
         const newSize = parseInt(e.target.value);
         if (currentRoomCode) {
-            console.log('📏 Меняем размер поля на:', newSize);
             socket.emit('update_room_size', {
                 room_code: currentRoomCode,
                 board_size: newSize
@@ -550,21 +432,15 @@ if (boardSizeSelect) {
     });
 }
 
-// Получение обновления размера от сервера
 socket.on('room_size_updated', (data) => {
-    console.log('📥 Получено обновление размера поля:', data.board_size);
     boardSize = data.board_size;
-
-    // Перерисовываем поле с новым размером
     if (currentBoard) {
         renderEmptyBoard();
     }
-
-    // Обновляем отображение
     updateTurnDisplay();
 });
 
-// ========== ЛОКАЛЬНАЯ ИГРА ==========
+// ЛОКАЛЬНАЯ ИГРА
 let localGameId = null;
 let localBoard = null;
 let localCurrentPlayer = null;
@@ -572,35 +448,29 @@ let localBoardSize = 6;
 let localRedSkin = localStorage.getItem('localRedSkin') || 'default';
 let localBlueSkin = localStorage.getItem('localBlueSkin') || 'default';
 
-// Кнопка локальной игры
 document.getElementById('localGameBtn').onclick = () => {
     const sizeSelect = document.getElementById('localBoardSize');
     localBoardSize = parseInt(sizeSelect.value);
     socket.emit('create_local_room', { board_size: localBoardSize });
 };
 
-// Создание комнаты и сразу старт
 socket.on('local_room_created', (data) => {
     localGameId = data.room_code;
     localBoardSize = data.board_size;
     localCurrentPlayer = 0;
 
-    // Сразу показываем экран
     showScreen('localGameScreen');
     renderLocalBoard();
     updateLocalTurnDisplay();
     initLocalSkinSelector();
 
-    // Очищаем поле на сервере
     socket.emit('init_local_game', { game_id: localGameId, board_size: localBoardSize });
 });
 
-// Инициализация поля на сервере
 socket.on('local_game_initialized', (data) => {
     console.log('Локальная игра инициализирована');
 });
 
-// Отрисовка поля
 function renderLocalBoard() {
     const container = document.getElementById('localGameBoard');
     if (!container) return;
@@ -623,7 +493,6 @@ function renderLocalBoard() {
     }
 }
 
-// Обновление поля
 function updateLocalBoardDisplay(board) {
     const container = document.getElementById('localGameBoard');
     if (!container) return;
@@ -664,17 +533,15 @@ function updateLocalBoardDisplay(board) {
     }
 }
 
-// Индикатор хода
 function updateLocalTurnDisplay() {
     const turnElement = document.getElementById('localTurnIndicator');
     if (localCurrentPlayer === 0) {
-        turnElement.innerHTML = '<span class="turn-text turn-red">🔴 ХОД КРАСНОГО 🔴</span>';
+        turnElement.innerHTML = '<span class="turn-text turn-red">ХОД КРАСНОГО</span>';
     } else {
-        turnElement.innerHTML = '<span class="turn-text turn-blue">🔵 ХОД СИНЕГО 🔵</span>';
+        turnElement.innerHTML = '<span class="turn-text turn-blue">ХОД СИНЕГО</span>';
     }
 }
 
-// Ход
 function localMakeMove(col) {
     socket.emit('local_make_move', {
         game_id: localGameId,
@@ -682,16 +549,15 @@ function localMakeMove(col) {
     });
 }
 
-// Показать окошко победы в локальной игре
 function showLocalWinner(winner) {
     const overlay = document.getElementById('localWinnerOverlay');
     const winnerText = document.getElementById('localWinnerText');
 
     if (winner === 'red') {
-        winnerText.innerHTML = '🏆 ПОБЕДИЛ КРАСНЫЙ! 🏆';
+        winnerText.innerHTML = 'ПОБЕДИЛ КРАСНЫЙ!';
         winnerText.style.color = '#db4437';
     } else if (winner === 'blue') {
-        winnerText.innerHTML = '🏆 ПОБЕДИЛ СИНИЙ! 🏆';
+        winnerText.innerHTML = 'ПОБЕДИЛ СИНИЙ!';
         winnerText.style.color = '#4285f4';
     }
 
@@ -702,7 +568,6 @@ function hideLocalWinner() {
     document.getElementById('localWinnerOverlay').style.display = 'none';
 }
 
-// В обработчике local_move_made
 socket.on('local_move_made', (data) => {
     updateLocalBoardDisplay(data.board);
     localCurrentPlayer = data.current_player;
@@ -717,18 +582,10 @@ socket.on('local_move_made', (data) => {
     }
 });
 
-// Новая игра
 document.getElementById('localRematchBtn').onclick = () => {
     hideLocalWinner();
     socket.emit('local_reset_game', { game_id: localGameId });
 };
-
-// Сброс игры
-socket.on('local_game_reset', (data) => {
-    renderLocalBoard();
-    localCurrentPlayer = 0;
-    updateLocalTurnDisplay();
-});
 
 socket.on('local_game_reset', (data) => {
     localBoardSize = data.board_size;
@@ -737,13 +594,7 @@ socket.on('local_game_reset', (data) => {
     updateLocalTurnDisplay();
 });
 
-// Назад
-document.getElementById('localBackBtn').onclick = () => {
-    localGameId = null;
-    showScreen('lobbyScreen');
-};
 
-// Выбор скинов
 function initLocalSkinSelector() {
     const redContainer = document.getElementById('localRedSkins');
     if (redContainer) {
@@ -796,19 +647,10 @@ function initLocalSkinSelector() {
     }
 }
 
-
-// Кнопка назад в локальной игре
 document.getElementById('localBackBtn').onclick = () => {
-    console.log('◀️ Назад из локальной игры');
-
-    // Очищаем данные
     localGameId = null;
     playersCount = 0;
     localGameActive = true;
-
-    // Скрываем окошко победителя если открыто
     hideLocalWinner();
-
-    // Переключаемся на лобби
     showScreen('lobbyScreen');
 };
