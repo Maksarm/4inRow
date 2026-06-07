@@ -34,27 +34,10 @@ class Room:
             return False, "Игрок уже в комнате"
         self.players.append(player_id)
 
-        # Если набралось 2 игрока - начинаем игру
         if len(self.players) == 2:
             self.status = 'playing'
-            self.current_player = 0  # красный ходит первым
-
+            self.current_player = 0
         return True, "OK"
-
-    def remove_player(self, player_id):
-        """Удалить игрока из комнаты"""
-        if player_id in self.players:
-            self.players.remove(player_id)
-            if len(self.players) == 0:
-                return 'empty'  # комната пуста
-            else:
-                self.status = 'waiting'
-                return 'waiting'
-        return 'not_found'
-
-    def deactivate(self):
-        """Деактивировать комнату"""
-        self.is_active = False
 
     def _init_game_field(self):
         """Создать игровое поле (rows x cols)"""
@@ -129,27 +112,20 @@ class Room:
         rows = self.board_size
         cols = self.board_size + 1
 
-        print(f"🔍 ПРОВЕРКА: piece={piece} на [{row}][{col}]")
-
-        # Горизонталь
         count = 1
         # Влево
         for c in range(col - 1, -1, -1):
             if self.field[row][c] == piece:
                 count += 1
-                print(f"   влево [{row}][{c}] = {self.field[row][c]}, count={count}")
             else:
                 break
         # Вправо
         for c in range(col + 1, cols):
             if self.field[row][c] == piece:
                 count += 1
-                print(f"   вправо [{row}][{c}] = {self.field[row][c]}, count={count}")
             else:
                 break
-        print(f"   горизонталь: count={count}")
         if count >= 4:
-            print("🏆 ПОБЕДА ПО ГОРИЗОНТАЛИ!")
             return True
 
         # Вертикаль
@@ -157,60 +133,44 @@ class Room:
         for r in range(row - 1, -1, -1):
             if self.field[r][col] == piece:
                 count += 1
-                print(f"   вверх [{r}][{col}] = {self.field[r][col]}, count={count}")
             else:
                 break
-        print(f"   вертикаль: count={count}")
         if count >= 4:
-            print("🏆 ПОБЕДА ПО ВЕРТИКАЛИ!")
             return True
 
-        # Диагональ \
+        # Диагональ
         count = 1
         # Вверх-влево
         for r in range(row + 1, rows):
             if self.field[r][col] == piece:
                 count += 1
-                print(f"   вниз [{r}][{col}] = {self.field[r][col]}, count={count}")
             else:
                 break
         for i in range(1, min(rows, cols)):
             if row - i >= 0 and col - i >= 0 and self.field[row - i][col - i] == piece:
                 count += 1
-                print(f"   диагональ \\ вверх-влево [{row - i}][{col - i}], count={count}")
             else:
                 break
-        # Вниз-вправо
         for i in range(1, min(rows, cols)):
             if row + i < rows and col + i < cols and self.field[row + i][col + i] == piece:
                 count += 1
-                print(f"   диагональ \\ вниз-вправо [{row + i}][{col + i}], count={count}")
             else:
                 break
-        print(f"   диагональ \\: count={count}")
         if count >= 4:
-            print("🏆 ПОБЕДА ПО ДИАГОНАЛИ \\!")
             return True
 
-        # Диагональ /
         count = 1
-        # Вверх-вправо
         for i in range(1, min(rows, cols)):
             if row - i >= 0 and col + i < cols and self.field[row - i][col + i] == piece:
                 count += 1
-                print(f"   диагональ / вверх-вправо [{row - i}][{col + i}], count={count}")
             else:
                 break
-        # Вниз-влево
         for i in range(1, min(rows, cols)):
             if row + i < rows and col - i >= 0 and self.field[row + i][col - i] == piece:
                 count += 1
-                print(f"   диагональ / вниз-влево [{row + i}][{col - i}], count={count}")
             else:
                 break
-        print(f"   диагональ /: count={count}")
         if count >= 4:
-            print("🏆 ПОБЕДА ПО ДИАГОНАЛИ /!")
             return True
 
         return False
@@ -263,35 +223,6 @@ class RoomManager:
             return True
         return False
 
-    def room_exists(self, code):
-        """Проверить существование комнаты"""
-        return code in self.rooms
-
-    def add_player_to_room(self, code, player_id):
-        """Добавить игрока в комнату"""
-        room = self.rooms.get(code)
-        if not room:
-            return False, "Комната не найдена"
-        return room.add_player(player_id)
-
-    def remove_player_from_room(self, code, player_id):
-        """Удалить игрока из комнаты"""
-        room = self.rooms.get(code)
-        if not room:
-            return False
-
-        result = room.remove_player(player_id)
-        if result == 'empty':
-            self.delete_room(code)
-        return True
-
-    def get_room_info(self, code):
-        """Получить информацию о комнате для клиента"""
-        room = self.rooms.get(code)
-        if not room:
-            return None
-        return room.to_dict()
-
     def clean_old_rooms(self, max_age_seconds=3600):
         """Удалить старые комнаты (по умолчанию 1 час)"""
         to_delete = []
@@ -303,10 +234,6 @@ class RoomManager:
             del self.rooms[code]
 
         return len(to_delete)
-
-    def get_all_rooms_count(self):
-        """Общее количество комнат"""
-        return len(self.rooms)
 
     def __getitem__(self, code):
         """Позволяет писать: room = rmg['1234']"""
