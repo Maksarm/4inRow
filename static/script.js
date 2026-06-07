@@ -654,3 +654,8 @@ document.getElementById('localBackBtn').onclick = () => {
     hideLocalWinner();
     showScreen('lobbyScreen');
 };
+
+const helpBtn = document.getElementById('helpBtn');
+helpBtn.onclick = () => {
+    window.open('/static/help.pdf', '_blank');
+};

@@ -1,11 +1,15 @@
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
 from room_logics import RoomManager
-import time, threading
+import time, threading, os
 
 app = Flask(__name__)
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'secret')
 rmg = RoomManager()
-socketio = SocketIO(app, cors_allowed_origins="*")
+socketio = SocketIO(app,
+    cors_allowed_origins="*",
+    async_mode='eventlet'
+)
 
 
 def clean_rooms_periodically():
