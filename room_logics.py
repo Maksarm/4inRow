@@ -107,6 +107,7 @@ class Room:
         winner = self._check_win(row, col, piece)
         if winner:
             self.status = 'finished'
+            self.winner = piece
             return True, row, None, piece, False
 
         is_draw = self._check_draw()
@@ -128,57 +129,88 @@ class Room:
         rows = self.board_size
         cols = self.board_size + 1
 
+        print(f"🔍 ПРОВЕРКА: piece={piece} на [{row}][{col}]")
+
         # Горизонталь
         count = 1
+        # Влево
         for c in range(col - 1, -1, -1):
             if self.field[row][c] == piece:
                 count += 1
+                print(f"   влево [{row}][{c}] = {self.field[row][c]}, count={count}")
             else:
                 break
+        # Вправо
         for c in range(col + 1, cols):
             if self.field[row][c] == piece:
                 count += 1
+                print(f"   вправо [{row}][{c}] = {self.field[row][c]}, count={count}")
             else:
                 break
+        print(f"   горизонталь: count={count}")
         if count >= 4:
+            print("🏆 ПОБЕДА ПО ГОРИЗОНТАЛИ!")
             return True
 
+        # Вертикаль
         count = 1
         for r in range(row - 1, -1, -1):
             if self.field[r][col] == piece:
                 count += 1
+                print(f"   вверх [{r}][{col}] = {self.field[r][col]}, count={count}")
             else:
                 break
+        print(f"   вертикаль: count={count}")
         if count >= 4:
+            print("🏆 ПОБЕДА ПО ВЕРТИКАЛИ!")
             return True
 
+        # Диагональ \
         count = 1
+        # Вверх-влево
+        for r in range(row + 1, rows):
+            if self.field[r][col] == piece:
+                count += 1
+                print(f"   вниз [{r}][{col}] = {self.field[r][col]}, count={count}")
+            else:
+                break
         for i in range(1, min(rows, cols)):
             if row - i >= 0 and col - i >= 0 and self.field[row - i][col - i] == piece:
                 count += 1
+                print(f"   диагональ \\ вверх-влево [{row - i}][{col - i}], count={count}")
             else:
                 break
+        # Вниз-вправо
         for i in range(1, min(rows, cols)):
             if row + i < rows and col + i < cols and self.field[row + i][col + i] == piece:
                 count += 1
+                print(f"   диагональ \\ вниз-вправо [{row + i}][{col + i}], count={count}")
             else:
                 break
+        print(f"   диагональ \\: count={count}")
         if count >= 4:
+            print("🏆 ПОБЕДА ПО ДИАГОНАЛИ \\!")
             return True
 
         # Диагональ /
         count = 1
+        # Вверх-вправо
         for i in range(1, min(rows, cols)):
             if row - i >= 0 and col + i < cols and self.field[row - i][col + i] == piece:
                 count += 1
+                print(f"   диагональ / вверх-вправо [{row - i}][{col + i}], count={count}")
             else:
                 break
+        # Вниз-влево
         for i in range(1, min(rows, cols)):
             if row + i < rows and col - i >= 0 and self.field[row + i][col - i] == piece:
                 count += 1
+                print(f"   диагональ / вниз-влево [{row + i}][{col - i}], count={count}")
             else:
                 break
+        print(f"   диагональ /: count={count}")
         if count >= 4:
+            print("🏆 ПОБЕДА ПО ДИАГОНАЛИ /!")
             return True
 
         return False

@@ -563,3 +563,252 @@ socket.on('room_size_updated', (data) => {
     // Обновляем отображение
     updateTurnDisplay();
 });
+
+// ========== ЛОКАЛЬНАЯ ИГРА ==========
+let localGameId = null;
+let localBoard = null;
+let localCurrentPlayer = null;
+let localBoardSize = 6;
+let localRedSkin = localStorage.getItem('localRedSkin') || 'default';
+let localBlueSkin = localStorage.getItem('localBlueSkin') || 'default';
+
+// Кнопка локальной игры
+document.getElementById('localGameBtn').onclick = () => {
+    const sizeSelect = document.getElementById('localBoardSize');
+    localBoardSize = parseInt(sizeSelect.value);
+    socket.emit('create_local_room', { board_size: localBoardSize });
+};
+
+// Создание комнаты и сразу старт
+socket.on('local_room_created', (data) => {
+    localGameId = data.room_code;
+    localBoardSize = data.board_size;
+    localCurrentPlayer = 0;
+
+    // Сразу показываем экран
+    showScreen('localGameScreen');
+    renderLocalBoard();
+    updateLocalTurnDisplay();
+    initLocalSkinSelector();
+
+    // Очищаем поле на сервере
+    socket.emit('init_local_game', { game_id: localGameId, board_size: localBoardSize });
+});
+
+// Инициализация поля на сервере
+socket.on('local_game_initialized', (data) => {
+    console.log('Локальная игра инициализирована');
+});
+
+// Отрисовка поля
+function renderLocalBoard() {
+    const container = document.getElementById('localGameBoard');
+    if (!container) return;
+    container.innerHTML = '';
+
+    const rows = localBoardSize;
+    const cols = localBoardSize + 1;
+
+    for (let row = 0; row < rows; row++) {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'board-row';
+        for (let col = 0; col < cols; col++) {
+            const cell = document.createElement('div');
+            cell.className = 'board-cell';
+            cell.dataset.col = col;
+            cell.onclick = () => localMakeMove(col);
+            rowDiv.appendChild(cell);
+        }
+        container.appendChild(rowDiv);
+    }
+}
+
+// Обновление поля
+function updateLocalBoardDisplay(board) {
+    const container = document.getElementById('localGameBoard');
+    if (!container) return;
+
+    const cells = container.querySelectorAll('.board-cell');
+    const rows = localBoardSize;
+    const cols = localBoardSize + 1;
+
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+            const cell = cells[row * cols + col];
+            const value = board[row][col];
+
+            cell.innerHTML = '';
+            cell.classList.remove('red', 'blue');
+            cell.style.backgroundColor = '#1a1a2e';
+            cell.style.backgroundImage = 'none';
+            cell.style.backgroundSize = 'cover';
+
+            if (value === 'red') {
+                const skin = redSkins.find(s => s.id === localRedSkin);
+                if (skin && skin.type === 'image') {
+                    cell.style.backgroundImage = `url('${skin.path}')`;
+                    cell.style.backgroundSize = 'cover';
+                } else {
+                    cell.style.backgroundColor = '#db4437';
+                }
+            } else if (value === 'blue') {
+                const skin = blueSkins.find(s => s.id === localBlueSkin);
+                if (skin && skin.type === 'image') {
+                    cell.style.backgroundImage = `url('${skin.path}')`;
+                    cell.style.backgroundSize = 'cover';
+                } else {
+                    cell.style.backgroundColor = '#4285f4';
+                }
+            }
+        }
+    }
+}
+
+// Индикатор хода
+function updateLocalTurnDisplay() {
+    const turnElement = document.getElementById('localTurnIndicator');
+    if (localCurrentPlayer === 0) {
+        turnElement.innerHTML = '<span class="turn-text turn-red">🔴 ХОД КРАСНОГО 🔴</span>';
+    } else {
+        turnElement.innerHTML = '<span class="turn-text turn-blue">🔵 ХОД СИНЕГО 🔵</span>';
+    }
+}
+
+// Ход
+function localMakeMove(col) {
+    socket.emit('local_make_move', {
+        game_id: localGameId,
+        col: col
+    });
+}
+
+// Показать окошко победы в локальной игре
+function showLocalWinner(winner) {
+    const overlay = document.getElementById('localWinnerOverlay');
+    const winnerText = document.getElementById('localWinnerText');
+
+    if (winner === 'red') {
+        winnerText.innerHTML = '🏆 ПОБЕДИЛ КРАСНЫЙ! 🏆';
+        winnerText.style.color = '#db4437';
+    } else if (winner === 'blue') {
+        winnerText.innerHTML = '🏆 ПОБЕДИЛ СИНИЙ! 🏆';
+        winnerText.style.color = '#4285f4';
+    }
+
+    overlay.style.display = 'flex';
+}
+
+function hideLocalWinner() {
+    document.getElementById('localWinnerOverlay').style.display = 'none';
+}
+
+// В обработчике local_move_made
+socket.on('local_move_made', (data) => {
+    updateLocalBoardDisplay(data.board);
+    localCurrentPlayer = data.current_player;
+    updateLocalTurnDisplay();
+
+    if (data.winner) {
+        showLocalWinner(data.winner);
+    } else if (data.draw) {
+        document.getElementById('localWinnerText').innerHTML = '🤝 НИЧЬЯ! 🤝';
+        document.getElementById('localWinnerText').style.color = 'white';
+        document.getElementById('localWinnerOverlay').style.display = 'flex';
+    }
+});
+
+// Новая игра
+document.getElementById('localRematchBtn').onclick = () => {
+    hideLocalWinner();
+    socket.emit('local_reset_game', { game_id: localGameId });
+};
+
+// Сброс игры
+socket.on('local_game_reset', (data) => {
+    renderLocalBoard();
+    localCurrentPlayer = 0;
+    updateLocalTurnDisplay();
+});
+
+socket.on('local_game_reset', (data) => {
+    localBoardSize = data.board_size;
+    localCurrentPlayer = 0;
+    renderLocalBoard();
+    updateLocalTurnDisplay();
+});
+
+// Назад
+document.getElementById('localBackBtn').onclick = () => {
+    localGameId = null;
+    showScreen('lobbyScreen');
+};
+
+// Выбор скинов
+function initLocalSkinSelector() {
+    const redContainer = document.getElementById('localRedSkins');
+    if (redContainer) {
+        redContainer.innerHTML = '';
+        redSkins.forEach(skin => {
+            const option = document.createElement('div');
+            option.className = 'skin-option';
+            if (localRedSkin === skin.id) option.classList.add('selected');
+            option.title = skin.name;
+            if (skin.type === 'color') {
+                option.style.backgroundColor = skin.color;
+            } else {
+                option.style.backgroundImage = `url('${skin.path}')`;
+                option.style.backgroundSize = 'cover';
+            }
+            option.onclick = () => {
+                localRedSkin = skin.id;
+                localStorage.setItem('localRedSkin', skin.id);
+                if (localBoard) updateLocalBoardDisplay(localBoard);
+                redContainer.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+            };
+            redContainer.appendChild(option);
+        });
+    }
+
+    const blueContainer = document.getElementById('localBlueSkins');
+    if (blueContainer) {
+        blueContainer.innerHTML = '';
+        blueSkins.forEach(skin => {
+            const option = document.createElement('div');
+            option.className = 'skin-option';
+            if (localBlueSkin === skin.id) option.classList.add('selected');
+            option.title = skin.name;
+            if (skin.type === 'color') {
+                option.style.backgroundColor = skin.color;
+            } else {
+                option.style.backgroundImage = `url('${skin.path}')`;
+                option.style.backgroundSize = 'cover';
+            }
+            option.onclick = () => {
+                localBlueSkin = skin.id;
+                localStorage.setItem('localBlueSkin', skin.id);
+                if (localBoard) updateLocalBoardDisplay(localBoard);
+                blueContainer.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+            };
+            blueContainer.appendChild(option);
+        });
+    }
+}
+
+
+// Кнопка назад в локальной игре
+document.getElementById('localBackBtn').onclick = () => {
+    console.log('◀️ Назад из локальной игры');
+
+    // Очищаем данные
+    localGameId = null;
+    playersCount = 0;
+    localGameActive = true;
+
+    // Скрываем окошко победителя если открыто
+    hideLocalWinner();
+
+    // Переключаемся на лобби
+    showScreen('lobbyScreen');
+};

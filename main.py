@@ -157,5 +157,125 @@ def handle_update_skin(data):
         'skin_id': skin_id
     }, to=room.player_sid)
 
+
+@socketio.on('create_local_room')
+def handle_create_local_room(data):
+    board_size = data.get('board_size', 6)
+    print(f"🎮 СОЗДАНИЕ ЛОКАЛЬНОЙ КОМНАТЫ, размер={board_size}")
+
+    code = rmg.create_room(board_size=board_size)
+    room = rmg.get_room(code)
+    room.host_sid = request.sid
+    room.status = 'waiting'
+    room.current_player = 0
+    room.is_local = True
+
+    print(f"✅ Комната создана: {code}")
+    emit('local_room_created', {
+        'room_code': code,
+        'board_size': board_size
+    }, to=request.sid)
+
+
+@socketio.on('register_local_player')
+def handle_register_local_player(data):
+    room_code = data.get('room_code')
+    player_index = data.get('player_index')
+    print(f"📝 РЕГИСТРАЦИЯ: комната={room_code}, игрок={player_index}")
+
+    if room_code not in rmg.rooms:
+        print(f"❌ Комната {room_code} не найдена")
+        return
+
+    room = rmg[room_code]
+
+    if player_index == 0:
+        room.host_sid = request.sid
+        print(f"   Хост зарегистрирован: {request.sid}")
+    else:
+        room.player_sid = request.sid
+        room.status = 'playing'
+        room.current_player = 0
+        print(f"   Игрок зарегистрирован: {request.sid}")
+
+    emit('local_player_registered', {'player_index': player_index}, to=request.sid)
+
+
+@socketio.on('start_local_game')
+def handle_start_local_game(data):
+    room_code = data.get('room_code')
+    print(f"🚀 СТАРТ ЛОКАЛЬНОЙ ИГРЫ: комната={room_code}")
+
+    if room_code not in rmg.rooms:
+        print(f"❌ Комната {room_code} не найдена")
+        return
+
+    room = rmg[room_code]
+    print(f"   board_size={room.board_size}")
+
+    emit('local_game_started', {
+        'board_size': room.board_size
+    }, to=request.sid)
+
+
+@socketio.on('local_make_move')
+def handle_local_make_move(data):
+    game_id = data.get('game_id')
+    col = data.get('col')
+    print(f"🎯 ХОД: game_id={game_id}, col={col}")
+
+    if game_id not in rmg.rooms:
+        print(f"❌ Комната {game_id} не найдена")
+        emit('local_move_error', {'error': 'Комната не найдена'}, to=request.sid)
+        return
+
+    room = rmg[game_id]
+    print(f"   До хода: current_player={room.current_player}, status={room.status}")
+
+    room.status = 'playing'
+    success, row, error, winner, is_draw = room.make_move(col, room.current_player)
+
+    print(f"   Результат: success={success}, row={row}, winner={winner}, draw={is_draw}")
+
+    if not success:
+        print(f"   ❌ Ошибка: {error}")
+        emit('local_move_error', {'error': error}, to=request.sid)
+        return
+
+    print(f"   ✅ Отправляем local_move_made")
+    emit('local_move_made', {
+        'board': room.field,
+        'current_player': room.current_player,
+        'winner': winner,
+        'draw': is_draw
+    }, to=request.sid)
+
+
+@socketio.on('local_reset_game')
+def handle_local_reset_game(data):
+    room_code = data.get('game_id')
+    print(f"🔄 РЕСЕТ ЛОКАЛЬНОЙ ИГРЫ: {room_code}")
+
+    if room_code not in rmg.rooms:
+        print(f"❌ Комната {room_code} не найдена")
+        return
+
+    room = rmg[room_code]
+
+    # Очищаем поле
+    rows = room.board_size
+    cols = room.board_size + 1
+    room.field = [[None] * cols for _ in range(rows)]
+    room.status = 'playing'
+    room.current_player = 0
+    room.winner = None
+
+    print(f"✅ Поле очищено, current_player={room.current_player}")
+
+    # Отправляем обновление клиенту
+    emit('local_game_reset', {
+        'board_size': room.board_size
+    }, to=request.sid)
+
 if __name__ == '__main__':
     socketio.run(app, debug=True, port=5000, allow_unsafe_werkzeug=True, use_reloader=False)
