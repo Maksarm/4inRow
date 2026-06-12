@@ -5,48 +5,48 @@ const socket = io({
     reconnectionAttempts: 5
 });
 
-let currentRoomCode = null;
-let myPlayerIndex = null;
-let myColor = null;
-let currentPlayer = null;
-let boardSize = null;
+let current_room_code = null;
+let my_player_index = null;
+let my_color = null;
+let current_player = null;
+let board_size = null;
 
-function showScreen(screenId) {
+function show_screen(screen_id) {
     document.querySelectorAll('.screen').forEach(screen => {
         screen.classList.remove('active');
     });
-    document.getElementById(screenId).classList.add('active');
+    document.getElementById(screen_id).classList.add('active');
 }
 
-function renderEmptyBoard() {
+function render_empty_board() {
     const container = document.getElementById('gameBoard');
     if (!container) return;
     container.innerHTML = '';
 
-    const rows = boardSize;
-    const cols = boardSize + 1;
+    const rows = board_size;
+    const cols = board_size + 1;
 
     for (let row = 0; row < rows; row++) {
-        const rowDiv = document.createElement('div');
-        rowDiv.className = 'board-row';
+        const row_div = document.createElement('div');
+        row_div.className = 'board-row';
         for (let col = 0; col < cols; col++) {
             const cell = document.createElement('div');
             cell.className = 'board-cell';
             cell.dataset.col = col;
-            cell.onclick = () => makeMove(col);
-            rowDiv.appendChild(cell);
+            cell.onclick = () => make_move(col);
+            row_div.appendChild(cell);
         }
-        container.appendChild(rowDiv);
+        container.appendChild(row_div);
     }
 }
 
-function updateBoard(board) {
+function update_board(board) {
     const container = document.getElementById('gameBoard');
     if (!container) return;
 
     const cells = container.querySelectorAll('.board-cell');
-    const rows = boardSize;
-    const cols = boardSize + 1;
+    const rows = board_size;
+    const cols = board_size + 1;
 
     for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
@@ -59,40 +59,40 @@ function updateBoard(board) {
     }
 }
 
-function updateTurnDisplay() {
-    const turnElement = document.getElementById('turnIndicator');
+function update_turn_display() {
+    const turn_element = document.getElementById('turnIndicator');
 
-    const isMyTurn = (currentPlayer === myPlayerIndex);
-    const currentPlayerColor = (currentPlayer === 0) ? 'red' : 'blue';
+    const is_my_turn = (current_player === my_player_index);
+    const current_player_color = (current_player === 0) ? 'red' : 'blue';
 
-    if (isMyTurn) {
-        turnElement.innerHTML = `<span class="turn-text turn-${myColor}">ВАШ ХОД</span>`;
+    if (is_my_turn) {
+        turn_element.innerHTML = `<span class="turn-text turn-${my_color}">ВАШ ХОД</span>`;
     } else {
-        turnElement.innerHTML = `<span class="turn-text" style="color: ${currentPlayerColor === 'red' ? '#db4437' : '#4285f4'};">ХОД ПРОТИВНИКА</span>`;
+        turn_element.innerHTML = `<span class="turn-text" style="color: ${current_player_color === 'red' ? '#db4437' : '#4285f4'};">ХОД ПРОТИВНИКА</span>`;
     }
 }
 
-function makeMove(col) {
-    if (currentPlayer !== myPlayerIndex) {
+function make_move(col) {
+    if (current_player !== my_player_index) {
         return;
     }
 
     socket.emit('make_move', {
-        room_code: currentRoomCode,
+        room_code: current_room_code,
         col: col,
-        player_index: myPlayerIndex
+        player_index: my_player_index
     });
 }
 
 
 socket.on('room_created', (data) => {
-    currentRoomCode = data.room_code;
-    myPlayerIndex = data.player_index;
-    myColor = data.player_color;
-    boardSize = data.board_size;
+    current_room_code = data.room_code;
+    my_player_index = data.player_index;
+    my_color = data.player_color;
+    board_size = data.board_size;
 
-    document.getElementById('roomCode').textContent = currentRoomCode;
-    document.getElementById('gameRoomCode').textContent = currentRoomCode;
+    document.getElementById('roomCode').textContent = current_room_code;
+    document.getElementById('gameRoomCode').textContent = current_room_code;
 });
 
 socket.on('join_error', (data) => {
@@ -103,105 +103,104 @@ socket.on('join_error', (data) => {
         input.classList.remove('shake');
     }, 600);
 
-    showScreen('lobbyScreen');
+    show_screen('lobbyScreen');
     input.value = '';
 });
 
 document.getElementById('createRoomBtn').onclick = () => {
-    const boardSizeSelect = document.getElementById('boardSize');
-    const selectedSize = parseInt(boardSizeSelect.value);
+    const board_size_select = document.getElementById('boardSize');
+    const selected_size = parseInt(board_size_select.value);
 
-    showScreen('createScreen');
-    socket.emit('create_room', { board_size: selectedSize });
+    show_screen('createScreen');
+    socket.emit('create_room', { board_size: selected_size });
 };
 
 document.getElementById('createBackBtn').onclick = () => {
-    showScreen('lobbyScreen');
+    show_screen('lobbyScreen');
 };
 
 document.getElementById('gameExitBtn').onclick = () => {
     localStorage.removeItem('lastRoomCode');
     localStorage.removeItem('lastRole');
-    showScreen('lobbyScreen');
+    show_screen('lobbyScreen');
 };
 
 document.getElementById('copyCodeBtn').onclick = () => {
-    if (currentRoomCode) {
-        const link = window.location.origin + '/?room=' + currentRoomCode;
+    if (current_room_code) {
+        const link = window.location.origin + '/?room=' + current_room_code;
         navigator.clipboard.writeText(link);
     }
 };
 
-const copyBtn = document.getElementById('copyCodeBtn');
-copyBtn.onclick = () => {
-    if (currentRoomCode) {
-        const link = window.location.origin + '/?room=' + currentRoomCode;
+const copy_btn = document.getElementById('copyCodeBtn');
+copy_btn.onclick = () => {
+    if (current_room_code) {
+        const link = window.location.origin + '/?room=' + current_room_code;
         navigator.clipboard.writeText(link);
 
-        const originalBg = copyBtn.style.backgroundColor;
-        const originalColor = copyBtn.style.color;
+        const original_bg = copy_btn.style.backgroundColor;
+        const original_color = copy_btn.style.color;
 
-        copyBtn.style.backgroundColor = '#ffffff';
-        copyBtn.style.color = '#4285f4';
-        copyBtn.textContent = 'СКОПИРОВАНО!';
+        copy_btn.style.backgroundColor = '#ffffff';
+        copy_btn.style.color = '#4285f4';
+        copy_btn.textContent = 'СКОПИРОВАНО!';
 
         setTimeout(() => {
-            copyBtn.style.backgroundColor = originalBg;
-            copyBtn.style.color = originalColor;
-            copyBtn.textContent = 'КОПИРОВАТЬ ССЫЛКУ';
+            copy_btn.style.backgroundColor = original_bg;
+            copy_btn.style.color = original_color;
+            copy_btn.textContent = 'КОПИРОВАТЬ ССЫЛКУ';
         }, 1500);
     }
 };
 
-const roomCodeInput = document.getElementById('roomCodeInput');
-roomCodeInput.addEventListener('input', (e) => {
+const room_code_input = document.getElementById('roomCodeInput');
+room_code_input.addEventListener('input', (e) => {
     let value = e.target.value.replace(/\D/g, '');
     if (value.length > 4) value = value.slice(0, 4);
     e.target.value = value;
 
     if (value.length === 4) {
-        currentRoomCode = value;
+        current_room_code = value;
         socket.emit('join_room', { room_code: value });
         document.getElementById('gameRoomCode').textContent = value;
     }
 });
 
-const urlParams = new URLSearchParams(window.location.search);
-const roomFromUrl = urlParams.get('room');
-if (roomFromUrl && roomFromUrl.length === 4) {
-    document.getElementById('roomCodeInput').value = roomFromUrl;
-    currentRoomCode = roomFromUrl;
-    socket.emit('join_room', { room_code: roomFromUrl });
-    showScreen('gameScreen');
-    document.getElementById('gameRoomCode').textContent = roomFromUrl;
+const url_params = new URLSearchParams(window.location.search);
+const room_from_url = url_params.get('room');
+if (room_from_url && room_from_url.length === 4) {
+    document.getElementById('roomCodeInput').value = room_from_url;
+    current_room_code = room_from_url;
+    socket.emit('join_room', { room_code: room_from_url });
+    show_screen('gameScreen');
+    document.getElementById('gameRoomCode').textContent = room_from_url;
     window.history.replaceState({}, document.title, window.location.pathname);
 }
 
-function showWinner(winner) {
-    const winnerOverlay = document.getElementById('winnerOverlay');
-    const winnerText = document.getElementById('winnerText');
+function show_winner(winner) {
+    const winner_overlay = document.getElementById('winnerOverlay');
+    const winner_text = document.getElementById('winnerText');
     if (winner === 'red') {
-        winnerText.innerHTML = 'ПОБЕДИЛ КРАСНЫЙ!';
-        winnerText.style.color = '#db4437';
+        winner_text.innerHTML = 'ПОБЕДИЛ КРАСНЫЙ!';
+        winner_text.style.color = '#db4437';
     } else if (winner === 'blue') {
-        winnerText.innerHTML = 'ПОБЕДИЛ СИНИЙ!';
-        winnerText.style.color = '#4285f4';
+        winner_text.innerHTML = 'ПОБЕДИЛ СИНИЙ!';
+        winner_text.style.color = '#4285f4';
     }
-    winnerOverlay.style.display = 'flex';
+    winner_overlay.style.display = 'flex';
 }
 
-function hideWinner() {
+function hide_winner() {
     document.getElementById('winnerOverlay').style.display = 'none';
 }
 
-// реванш
 document.getElementById('rematchBtn').onclick = () => {
-    socket.emit('rematch', { room_code: currentRoomCode });
-    hideWinner();
+    socket.emit('rematch', { room_code: current_room_code });
+    hide_winner();
 };
 
 // выбор скинов
-const redSkins = [
+const red_skins = [
     { id: 'default', name: 'Классический', type: 'color', color: '#db4437' },
     { id: 'arbuz', name: 'Арбуз', type: 'image', path: '/static/images/arbuz.png' },
     { id: 'ball', name: 'Мяч', type: 'image', path: '/static/images/ball.png' },
@@ -210,7 +209,7 @@ const redSkins = [
     { id: 'tomato', name: 'Помидор', type: 'image', path: '/static/images/tomato.png' }
 ];
 
-const blueSkins = [
+const blue_skins = [
     { id: 'default', name: 'Классический', type: 'color', color: '#4285f4' },
     { id: 'button', name: 'Кнопка', type: 'image', path: '/static/images/button.png' },
     { id: 'planet', name: 'Планета', type: 'image', path: '/static/images/planet.png' },
@@ -219,29 +218,29 @@ const blueSkins = [
     { id: 'circle', name: 'Круг', type: 'image', path: '/static/images/circle.png' }
 ];
 
-let currentBoard = null;
-let myRedSkin = localStorage.getItem('myRedSkin') || 'default';
-let myBlueSkin = localStorage.getItem('myBlueSkin') || 'default';
+let current_board = null;
+let my_red_skin = localStorage.getItem('myRedSkin') || 'default';
+let my_blue_skin = localStorage.getItem('myBlueSkin') || 'default';
 
-function initSkinSelector() {
+function init_skin_selector() {
     const container = document.getElementById('skinOptions');
     if (!container) return;
 
     container.innerHTML = '';
 
-    if (myColor === 'red') {
+    if (my_color === 'red') {
         const title = document.createElement('div');
         title.style.cssText = 'color: #db4437; width: 100%; margin-bottom: 10px; font-size: 0.8rem; font-weight: bold;';
         title.textContent = 'ВЫБЕРИТЕ ФИШКУ (КРАСНЫЕ):';
         container.appendChild(title);
 
-        const skinsContainer = document.createElement('div');
-        skinsContainer.style.cssText = 'display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;';
+        const skins_container = document.createElement('div');
+        skins_container.style.cssText = 'display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;';
 
-        redSkins.forEach(skin => {
+        red_skins.forEach(skin => {
             const option = document.createElement('div');
             option.className = 'skin-option';
-            if (myRedSkin === skin.id) option.classList.add('selected');
+            if (my_red_skin === skin.id) option.classList.add('selected');
             option.title = skin.name;
 
             if (skin.type === 'color') {
@@ -253,36 +252,36 @@ function initSkinSelector() {
             }
 
             option.onclick = () => {
-                myRedSkin = skin.id;
+                my_red_skin = skin.id;
                 localStorage.setItem('myRedSkin', skin.id);
 
-                if (currentBoard) updateBoardWithSkins(currentBoard);
+                if (current_board) update_board_with_skins(current_board);
                 socket.emit('update_skin', {
-                    room_code: currentRoomCode,
+                    room_code: current_room_code,
                     color: 'red',
                     skin_id: skin.id
                 });
 
-                skinsContainer.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
+                skins_container.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
                 option.classList.add('selected');
             };
-            skinsContainer.appendChild(option);
+            skins_container.appendChild(option);
         });
-        container.appendChild(skinsContainer);
+        container.appendChild(skins_container);
 
-    } else if (myColor === 'blue') {
+    } else if (my_color === 'blue') {
         const title = document.createElement('div');
         title.style.cssText = 'color: #4285f4; width: 100%; margin-bottom: 10px; font-size: 0.8rem; font-weight: bold;';
         title.textContent = 'ВЫБЕРИТЕ ФИШКУ (СИНИЕ):';
         container.appendChild(title);
 
-        const skinsContainer = document.createElement('div');
-        skinsContainer.style.cssText = 'display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;';
+        const skins_container = document.createElement('div');
+        skins_container.style.cssText = 'display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;';
 
-        blueSkins.forEach(skin => {
+        blue_skins.forEach(skin => {
             const option = document.createElement('div');
             option.className = 'skin-option';
-            if (myBlueSkin === skin.id) option.classList.add('selected');
+            if (my_blue_skin === skin.id) option.classList.add('selected');
             option.title = skin.name;
 
             if (skin.type === 'color') {
@@ -294,33 +293,33 @@ function initSkinSelector() {
             }
 
             option.onclick = () => {
-                myBlueSkin = skin.id;
+                my_blue_skin = skin.id;
                 localStorage.setItem('myBlueSkin', skin.id);
 
-                if (currentBoard) updateBoardWithSkins(currentBoard);
+                if (current_board) update_board_with_skins(current_board);
 
                 socket.emit('update_skin', {
-                    room_code: currentRoomCode,
+                    room_code: current_room_code,
                     color: 'blue',
                     skin_id: skin.id
                 });
 
-                skinsContainer.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
+                skins_container.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
                 option.classList.add('selected');
             };
-            skinsContainer.appendChild(option);
+            skins_container.appendChild(option);
         });
-        container.appendChild(skinsContainer);
+        container.appendChild(skins_container);
     }
 }
 
-function updateBoardWithSkins(board) {
+function update_board_with_skins(board) {
     const container = document.getElementById('gameBoard');
     if (!container) return;
 
     const cells = container.querySelectorAll('.board-cell');
-    const rows = boardSize;
-    const cols = boardSize + 1;
+    const rows = board_size;
+    const cols = board_size + 1;
 
     for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
@@ -334,7 +333,7 @@ function updateBoardWithSkins(board) {
             cell.style.backgroundSize = 'cover';
 
             if (value === 'red') {
-                const skin = redSkins.find(s => s.id === myRedSkin);
+                const skin = red_skins.find(s => s.id === my_red_skin);
                 if (skin && skin.type === 'image') {
                     cell.style.backgroundImage = `url('${skin.path}')`;
                     cell.style.backgroundSize = 'cover';
@@ -342,7 +341,7 @@ function updateBoardWithSkins(board) {
                     cell.style.backgroundColor = '#db4437';
                 }
             } else if (value === 'blue') {
-                const skin = blueSkins.find(s => s.id === myBlueSkin);
+                const skin = blue_skins.find(s => s.id === my_blue_skin);
                 if (skin && skin.type === 'image') {
                     cell.style.backgroundImage = `url('${skin.path}')`;
                     cell.style.backgroundSize = 'cover';
@@ -355,28 +354,28 @@ function updateBoardWithSkins(board) {
 }
 
 socket.on('skin_updated', (data) => {
-    if (data.color === 'red' && myColor === 'blue') {
-        myRedSkin = data.skin_id;
+    if (data.color === 'red' && my_color === 'blue') {
+        my_red_skin = data.skin_id;
         localStorage.setItem('myRedSkin', data.skin_id);
-        if (currentBoard) updateBoardWithSkins(currentBoard);
+        if (current_board) update_board_with_skins(current_board);
     }
-    else if (data.color === 'blue' && myColor === 'red') {
-        myBlueSkin = data.skin_id;
+    else if (data.color === 'blue' && my_color === 'red') {
+        my_blue_skin = data.skin_id;
         localStorage.setItem('myBlueSkin', data.skin_id);
-        if (currentBoard) updateBoardWithSkins(currentBoard);
+        if (current_board) update_board_with_skins(current_board);
     }
 });
 
 socket.on('move_made', (data) => {
     if (data.board) {
-        currentBoard = data.board;
-        updateBoardWithSkins(currentBoard);
+        current_board = data.board;
+        update_board_with_skins(current_board);
     }
-    if (data.current_player !== undefined) currentPlayer = data.current_player;
-    updateTurnDisplay();
+    if (data.current_player !== undefined) current_player = data.current_player;
+    update_turn_display();
 
     if (data.winner) {
-        showWinner(data.winner);
+        show_winner(data.winner);
     } else if (data.draw) {
         document.getElementById('winnerText').innerHTML = 'НИЧЬЯ!';
         document.getElementById('winnerText').style.color = 'white';
@@ -385,121 +384,120 @@ socket.on('move_made', (data) => {
 });
 
 socket.on('game_init', (data) => {
-    myPlayerIndex = data.player_index;
-    myColor = data.player_color;
-    currentPlayer = data.current_player;
-    boardSize = data.board_size;
+    my_player_index = data.player_index;
+    my_color = data.player_color;
+    current_player = data.current_player;
+    board_size = data.board_size;
 
-    if (myPlayerIndex === 1) {
-        localStorage.setItem('lastRoomCode', currentRoomCode);
+    if (my_player_index === 1) {
+        localStorage.setItem('lastRoomCode', current_room_code);
         localStorage.setItem('lastRole', 'player');
     }
 
-    renderEmptyBoard();
-    updateTurnDisplay();
-    initSkinSelector();
+    render_empty_board();
+    update_turn_display();
+    init_skin_selector();
 });
 
 socket.on('start_game', (data) => {
-    currentPlayer = data?.current_player ?? 0;
-    boardSize = data?.board_size ?? 6;
-    renderEmptyBoard();
-    showScreen('gameScreen');
+    current_player = data?.current_player ?? 0;
+    board_size = data?.board_size ?? 6;
+    render_empty_board();
+    show_screen('gameScreen');
     setTimeout(() => {
-        updateTurnDisplay();
-        initSkinSelector();
+        update_turn_display();
+        init_skin_selector();
     }, 100);
 });
 
 socket.on('rematch_accepted', (data) => {
-    renderEmptyBoard();
-    currentPlayer = 0;
-    updateTurnDisplay();
-    hideWinner();
-    currentBoard = null;
+    render_empty_board();
+    current_player = 0;
+    update_turn_display();
+    hide_winner();
+    current_board = null;
 });
 
-const boardSizeSelect = document.getElementById('boardSize');
-if (boardSizeSelect) {
-    boardSizeSelect.addEventListener('change', (e) => {
-        const newSize = parseInt(e.target.value);
-        if (currentRoomCode) {
+const board_size_select = document.getElementById('boardSize');
+if (board_size_select) {
+    board_size_select.addEventListener('change', (e) => {
+        const new_size = parseInt(e.target.value);
+        if (current_room_code) {
             socket.emit('update_room_size', {
-                room_code: currentRoomCode,
-                board_size: newSize
+                room_code: current_room_code,
+                board_size: new_size
             });
         }
     });
 }
 
 socket.on('room_size_updated', (data) => {
-    boardSize = data.board_size;
-    if (currentBoard) {
-        renderEmptyBoard();
+    board_size = data.board_size;
+    if (current_board) {
+        render_empty_board();
     }
-    updateTurnDisplay();
+    update_turn_display();
 });
 
-// ЛОКАЛЬНАЯ ИГРА
-let localGameId = null;
-let localBoard = null;
-let localCurrentPlayer = null;
-let localBoardSize = 6;
-let localRedSkin = localStorage.getItem('localRedSkin') || 'default';
-let localBlueSkin = localStorage.getItem('localBlueSkin') || 'default';
+let local_game_id = null;
+let local_board = null;
+let local_current_player = null;
+let local_board_size = 6;
+let local_red_skin = localStorage.getItem('localRedSkin') || 'default';
+let local_blue_skin = localStorage.getItem('localBlueSkin') || 'default';
 
 document.getElementById('localGameBtn').onclick = () => {
-    const sizeSelect = document.getElementById('localBoardSize');
-    localBoardSize = parseInt(sizeSelect.value);
-    socket.emit('create_local_room', { board_size: localBoardSize });
+    const size_select = document.getElementById('localBoardSize');
+    local_board_size = parseInt(size_select.value);
+    socket.emit('create_local_room', { board_size: local_board_size });
 };
 
 socket.on('local_room_created', (data) => {
-    localGameId = data.room_code;
-    localBoardSize = data.board_size;
-    localCurrentPlayer = 0;
+    local_game_id = data.room_code;
+    local_board_size = data.board_size;
+    local_current_player = 0;
 
-    showScreen('localGameScreen');
-    renderLocalBoard();
-    updateLocalTurnDisplay();
-    initLocalSkinSelector();
+    show_screen('localGameScreen');
+    render_local_board();
+    update_local_turn_display();
+    init_local_skin_selector();
 
-    socket.emit('init_local_game', { game_id: localGameId, board_size: localBoardSize });
+    socket.emit('init_local_game', { game_id: local_game_id, board_size: local_board_size });
 });
 
 socket.on('local_game_initialized', (data) => {
     console.log('Локальная игра инициализирована');
 });
 
-function renderLocalBoard() {
+function render_local_board() {
     const container = document.getElementById('localGameBoard');
     if (!container) return;
     container.innerHTML = '';
 
-    const rows = localBoardSize;
-    const cols = localBoardSize + 1;
+    const rows = local_board_size;
+    const cols = local_board_size + 1;
 
     for (let row = 0; row < rows; row++) {
-        const rowDiv = document.createElement('div');
-        rowDiv.className = 'board-row';
+        const row_div = document.createElement('div');
+        row_div.className = 'board-row';
         for (let col = 0; col < cols; col++) {
             const cell = document.createElement('div');
             cell.className = 'board-cell';
             cell.dataset.col = col;
-            cell.onclick = () => localMakeMove(col);
-            rowDiv.appendChild(cell);
+            cell.onclick = () => local_make_move(col);
+            row_div.appendChild(cell);
         }
-        container.appendChild(rowDiv);
+        container.appendChild(row_div);
     }
 }
 
-function updateLocalBoardDisplay(board) {
+function update_local_board_display(board) {
     const container = document.getElementById('localGameBoard');
     if (!container) return;
 
     const cells = container.querySelectorAll('.board-cell');
-    const rows = localBoardSize;
-    const cols = localBoardSize + 1;
+    const rows = local_board_size;
+    const cols = local_board_size + 1;
 
     for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
@@ -513,7 +511,7 @@ function updateLocalBoardDisplay(board) {
             cell.style.backgroundSize = 'cover';
 
             if (value === 'red') {
-                const skin = redSkins.find(s => s.id === localRedSkin);
+                const skin = red_skins.find(s => s.id === local_red_skin);
                 if (skin && skin.type === 'image') {
                     cell.style.backgroundImage = `url('${skin.path}')`;
                     cell.style.backgroundSize = 'cover';
@@ -521,7 +519,7 @@ function updateLocalBoardDisplay(board) {
                     cell.style.backgroundColor = '#db4437';
                 }
             } else if (value === 'blue') {
-                const skin = blueSkins.find(s => s.id === localBlueSkin);
+                const skin = blue_skins.find(s => s.id === local_blue_skin);
                 if (skin && skin.type === 'image') {
                     cell.style.backgroundImage = `url('${skin.path}')`;
                     cell.style.backgroundSize = 'cover';
@@ -533,48 +531,48 @@ function updateLocalBoardDisplay(board) {
     }
 }
 
-function updateLocalTurnDisplay() {
-    const turnElement = document.getElementById('localTurnIndicator');
-    if (localCurrentPlayer === 0) {
-        turnElement.innerHTML = '<span class="turn-text turn-red">ХОД КРАСНОГО</span>';
+function update_local_turn_display() {
+    const turn_element = document.getElementById('localTurnIndicator');
+    if (local_current_player === 0) {
+        turn_element.innerHTML = '<span class="turn-text turn-red">ХОД КРАСНОГО</span>';
     } else {
-        turnElement.innerHTML = '<span class="turn-text turn-blue">ХОД СИНЕГО</span>';
+        turn_element.innerHTML = '<span class="turn-text turn-blue">ХОД СИНЕГО</span>';
     }
 }
 
-function localMakeMove(col) {
+function local_make_move(col) {
     socket.emit('local_make_move', {
-        game_id: localGameId,
+        game_id: local_game_id,
         col: col
     });
 }
 
-function showLocalWinner(winner) {
+function show_local_winner(winner) {
     const overlay = document.getElementById('localWinnerOverlay');
-    const winnerText = document.getElementById('localWinnerText');
+    const winner_text = document.getElementById('localWinnerText');
 
     if (winner === 'red') {
-        winnerText.innerHTML = 'ПОБЕДИЛ КРАСНЫЙ!';
-        winnerText.style.color = '#db4437';
+        winner_text.innerHTML = 'ПОБЕДИЛ КРАСНЫЙ!';
+        winner_text.style.color = '#db4437';
     } else if (winner === 'blue') {
-        winnerText.innerHTML = 'ПОБЕДИЛ СИНИЙ!';
-        winnerText.style.color = '#4285f4';
+        winner_text.innerHTML = 'ПОБЕДИЛ СИНИЙ!';
+        winner_text.style.color = '#4285f4';
     }
 
     overlay.style.display = 'flex';
 }
 
-function hideLocalWinner() {
+function hide_local_winner() {
     document.getElementById('localWinnerOverlay').style.display = 'none';
 }
 
 socket.on('local_move_made', (data) => {
-    updateLocalBoardDisplay(data.board);
-    localCurrentPlayer = data.current_player;
-    updateLocalTurnDisplay();
+    update_local_board_display(data.board);
+    local_current_player = data.current_player;
+    update_local_turn_display();
 
     if (data.winner) {
-        showLocalWinner(data.winner);
+        show_local_winner(data.winner);
     } else if (data.draw) {
         document.getElementById('localWinnerText').innerHTML = '🤝 НИЧЬЯ! 🤝';
         document.getElementById('localWinnerText').style.color = 'white';
@@ -583,26 +581,26 @@ socket.on('local_move_made', (data) => {
 });
 
 document.getElementById('localRematchBtn').onclick = () => {
-    hideLocalWinner();
-    socket.emit('local_reset_game', { game_id: localGameId });
+    hide_local_winner();
+    socket.emit('local_reset_game', { game_id: local_game_id });
 };
 
 socket.on('local_game_reset', (data) => {
-    localBoardSize = data.board_size;
-    localCurrentPlayer = 0;
-    renderLocalBoard();
-    updateLocalTurnDisplay();
+    local_board_size = data.board_size;
+    local_current_player = 0;
+    render_local_board();
+    update_local_turn_display();
 });
 
 
-function initLocalSkinSelector() {
-    const redContainer = document.getElementById('localRedSkins');
-    if (redContainer) {
-        redContainer.innerHTML = '';
-        redSkins.forEach(skin => {
+function init_local_skin_selector() {
+    const red_container = document.getElementById('localRedSkins');
+    if (red_container) {
+        red_container.innerHTML = '';
+        red_skins.forEach(skin => {
             const option = document.createElement('div');
             option.className = 'skin-option';
-            if (localRedSkin === skin.id) option.classList.add('selected');
+            if (local_red_skin === skin.id) option.classList.add('selected');
             option.title = skin.name;
             if (skin.type === 'color') {
                 option.style.backgroundColor = skin.color;
@@ -611,23 +609,23 @@ function initLocalSkinSelector() {
                 option.style.backgroundSize = 'cover';
             }
             option.onclick = () => {
-                localRedSkin = skin.id;
+                local_red_skin = skin.id;
                 localStorage.setItem('localRedSkin', skin.id);
-                if (localBoard) updateLocalBoardDisplay(localBoard);
-                redContainer.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
+                if (local_board) update_local_board_display(local_board);
+                red_container.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
                 option.classList.add('selected');
             };
-            redContainer.appendChild(option);
+            red_container.appendChild(option);
         });
     }
 
-    const blueContainer = document.getElementById('localBlueSkins');
-    if (blueContainer) {
-        blueContainer.innerHTML = '';
-        blueSkins.forEach(skin => {
+    const blue_container = document.getElementById('localBlueSkins');
+    if (blue_container) {
+        blue_container.innerHTML = '';
+        blue_skins.forEach(skin => {
             const option = document.createElement('div');
             option.className = 'skin-option';
-            if (localBlueSkin === skin.id) option.classList.add('selected');
+            if (local_blue_skin === skin.id) option.classList.add('selected');
             option.title = skin.name;
             if (skin.type === 'color') {
                 option.style.backgroundColor = skin.color;
@@ -636,26 +634,26 @@ function initLocalSkinSelector() {
                 option.style.backgroundSize = 'cover';
             }
             option.onclick = () => {
-                localBlueSkin = skin.id;
+                local_blue_skin = skin.id;
                 localStorage.setItem('localBlueSkin', skin.id);
-                if (localBoard) updateLocalBoardDisplay(localBoard);
-                blueContainer.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
+                if (local_board) update_local_board_display(local_board);
+                blue_container.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
                 option.classList.add('selected');
             };
-            blueContainer.appendChild(option);
+            blue_container.appendChild(option);
         });
     }
 }
 
 document.getElementById('localBackBtn').onclick = () => {
-    localGameId = null;
+    local_game_id = null;
     playersCount = 0;
     localGameActive = true;
-    hideLocalWinner();
-    showScreen('lobbyScreen');
+    hide_local_winner();
+    show_screen('lobbyScreen');
 };
 
-const helpBtn = document.getElementById('helpBtn');
-helpBtn.onclick = () => {
+const help_btn = document.getElementById('helpBtn');
+help_btn.onclick = () => {
     window.open('/static/help.pdf', '_blank');
 };

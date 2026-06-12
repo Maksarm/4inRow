@@ -8,19 +8,15 @@ class Room:
     def __init__(self, code, board_size=6):
         self.code = code
         self.board_size = board_size
-        self.players = []
         self.status = 'waiting'
         self.created_at = time.time()
         self.winner = None
         self.field = None
         self.current_player = 0 # 0 - хост, 1 - гость
-        self.is_active = True
         self.host_sid = None
         self.player_sid = None
         self.host_color = 'red'
         self.player_color = 'blue'
-        self.red_skin = 'default'
-        self.blue_skin = 'default'
 
         self.init_game_field()
 
@@ -35,6 +31,7 @@ class Room:
         return time.time() - self.created_at
 
     def make_move(self, col, player_index):
+        """Сделать ход со всеми проверками"""
         if self.status != 'playing':
             return False, None, "Игра не активна", None, False
 
@@ -67,6 +64,7 @@ class Room:
         return True, row, None, None, False
 
     def drop_piece(self, col):
+        """Определяем строку для хода"""
         rows = self.board_size
         for row in range(rows - 1, -1, -1):
             if self.field[row][col] is None:
@@ -74,6 +72,7 @@ class Room:
         return None
 
     def check_win(self, row, col, piece):
+        """Проверка победы"""
         rows = self.board_size
         cols = self.board_size + 1
 
@@ -141,6 +140,7 @@ class Room:
         return False
 
     def check_draw(self):
+        """Проверка отрисовки поля"""
         rows = self.board_size
         cols = self.board_size + 1
         for row in range(rows):
