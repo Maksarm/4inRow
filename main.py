@@ -85,6 +85,11 @@ def handle_join_room(data):
         'current_player': room.current_player,
         'board_size': room.board_size
     }, to=request.sid)
+    socketio.emit('start_game', {
+        'room_code': room_code,
+        'current_player': room.current_player,
+        'board_size': room.board_size
+    }, to=request.sid)
 
     if room.host_sid:
         socketio.emit('start_game', {
@@ -253,4 +258,4 @@ def handle_local_reset_game(data):
 
 
 if __name__ == '__main__':
-    socketio.run(app, host='0.0.0.0', debug=True, port=5000, allow_unsafe_werkzeug=True, use_reloader=False)
+    socketio.run(app, host='127.0.0.1', debug=True, port=5000, allow_unsafe_werkzeug=True, use_reloader=False)
